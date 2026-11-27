@@ -1115,7 +1115,24 @@ body.is-global-evidence:has(#global-catalog:not([hidden])) #globe-guide-controls
 .guided-journey-lead{max-width:780px;color:#d3dfd6;font-size:16px;margin:0 0 18px;line-height:1.8}
 .guided-journey-goals{display:flex;gap:12px 26px;flex-wrap:wrap;padding:0;list-style:none;margin:0 0 25px;color:#c1d4c5;font-size:13px}
 .guided-journey-goals li:before{content:'✓';color:#dce9b2;margin-right:7px}
-.guided-home-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 30px}
+.guided-home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0 30px}
+.guided-journey-shell .guided-environment-start{
+  display:grid;
+  gap:8px;
+  width:100%;
+  box-sizing:border-box;
+  padding:22px 24px;
+  text-align:left;
+  border-radius:12px;
+}
+.guided-environment-start small{font-size:12px;color:#425b47}
+.guided-environment-start strong{font-size:clamp(22px,2.8vw,29px);font-weight:650}
+.guided-environment-start span{font-size:14px;line-height:1.8;color:#365449}
+.guided-home-route-title{font-size:17px;font-weight:600;margin:24px 0 13px}
+.guided-question-shortcuts{margin:22px 0;border-top:1px solid #597164;padding-top:10px}
+.guided-question-shortcuts>summary{min-height:42px;display:list-item;align-content:center;cursor:pointer;color:#dae5cc;font-size:14px}
+.guided-question-shortcuts>summary:focus-visible{outline:3px solid #f5d989;outline-offset:3px}
+.guided-home-overlay .guided-directory-entry{background:#203e47!important;border:1px solid #6c8580!important;color:#edf1e9!important}
 .guided-home-actions .guided-home-action{display:flex;flex-direction:column;text-align:left;gap:9px;padding:20px;min-height:124px;background:#203e47}
 .guided-home-action strong{font-size:21px;font-weight:650}.guided-home-action span{font-size:13px;line-height:1.7;color:#c4d4cd}
 .guided-home-actions .guided-home-action.is-primary,.guided-primary{background:#d8e5bc!important;border-color:#edf2de!important;color:#173039!important}.guided-home-action.is-primary span{color:#3d5653}

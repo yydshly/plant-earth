@@ -1,9 +1,9 @@
 // This cursor records where someone browsed. It is not an assessment of learning.
 export const GUIDED_STAGES=Object.freeze([
-  Object.freeze({id:'foundation',title:'地球基础',goal:'先认方向、洲与海洋，再看纬度和冷热。',short:'看懂位置'}),
-  Object.freeze({id:'environments',title:'生态案例',goal:'把光照、温度、水分和植物联系起来。',short:'理解环境'}),
-  Object.freeze({id:'classes',title:'植物课程',goal:'认识农业类别与其他植物，联系形态、环境和地区证据。',short:'认识形态、类群与环境'}),
-  Object.freeze({id:'map',title:'真实地图',goal:'到国家和区系记录中，读懂年份、范围与证据。',short:'读懂地区记录'}),
+  Object.freeze({id:'foundation',title:'地球基础',goal:'从海陆和纬度认识地球，再看阳光与水循环。',short:'认识整体环境'}),
+  Object.freeze({id:'environments',title:'生态环境',goal:'走进雨林、草原等环境，观察水热与生长条件。',short:'比较不同环境'}),
+  Object.freeze({id:'classes',title:'植物课程',goal:'联系所处环境，辨认植物的形态、类群与用途。',short:'观察具体植物'}),
+  Object.freeze({id:'map',title:'真实地图',goal:'回到国家与地区，核对分布记录和资料依据。',short:'核对真实地区'}),
   Object.freeze({id:'review',title:'综合回顾',goal:'通过作答与解释，检查哪些联系已经说得清。',short:'尝试自己解释'})
 ]);
 

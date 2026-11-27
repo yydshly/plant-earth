@@ -9,7 +9,7 @@ import {splitAtlas,hydrateAtlas} from '../src/atlas-hydration.js';
 import {decompress} from '../src/vendor/fzstd/esm/index.mjs';
 import {buildProjectOverview} from './build-project-overview.mjs';
 const root=resolve(import.meta.dirname,'..');
-const releaseVersion='2026-10-31';
+const releaseVersion='2026-11-28';
 const dependencyRoot=process.env.PLANT_EARTH_BUILD_TOOLS;
 const require=createRequire(dependencyRoot?join(resolve(dependencyRoot),'package.json'):import.meta.url);
 const esbuild=require('esbuild');

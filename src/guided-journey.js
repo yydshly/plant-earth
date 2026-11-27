@@ -72,30 +72,36 @@ export function createGuidedJourney({container=document.body,onNavigate,onExplor
   }
   function homeContent(){
     const state=model.getState(),stage=stageFor(state.stage);
-    const panel=makePanel('植物地球 · 成人通识与自主查阅','植物为什么分布在这些地方？','从一个具体问题出发，在地球上找地区、认植物，再把环境证据与生长需要联系起来。看完应能解释差异，并知道哪些判断还需要资料。');
+    const panel=makePanel('植物地球 · 从整体环境到具体植物','先看懂地球环境，再认识植物','从没有地理基础开始，先认识整个地球的海陆、纬度、阳光和水循环，再走进不同生态环境，观察植物怎样生活，最后回到真实地区核对依据。');
     const scope=createProjectSummary(globalThis.ATLAS_DATA),project=element('div',null,'guided-project-summary'),projectLink=element('a','项目总览与后续计划 →');projectLink.href='about.html';project.append(element('span',`${scope.entries}个代表条目 · ${scope.regions}个地区 · 公开试用版`),projectLink);panel.append(project);
-    const questions=element('div',null,'guided-question-paths');questions.setAttribute('aria-label','按问题开始观看');
-    for(const item of [
-      {title:'同样是主食，稻、麦、玉米为何不同？',note:'籽粒与生长季 → 水稻真实地图 → 回顾差异。',location:{courseScope:'agriculture',view:'lesson',classId:'grains',pathId:'staples',cropId:'rice',step:0,questionPath:'grains'}},
-      {title:'银杏到处可见，地图为何还分原生与引入？',note:'种子与环境 → 银杏原生与引入地图 → 回顾记录含义。',location:{courseScope:'biodiversity',view:'lesson',cropId:'ginkgo',pathId:'seed-lineages',step:0,questionPath:'ginkgo'}}
-    ]){const b=button('',()=>{navigate('classes',item.location);onStartVoice?.();},'guided-question-path');b.append(element('small','选一个问题，进入并播放'),element('strong',item.title),element('span',item.note));questions.append(b);}panel.append(questions);
-    const how=element('ol',null,'guided-how-to');
-    ['找位置：球上认国家和地区；展开地图比较全球布局。','看解释：跟随当前植物与标注，抓住每段的问题和结论。','做对照：比较季节、根区和水源；回顾时整理自己的解释。'].forEach(t=>how.append(element('li',t)));panel.append(how);
-    const goals=element('ul',null,'guided-journey-goals');
-    ['能指出讨论的是哪个地区','能解释一种植物的环境限制','能区分事实、解释与尚待核实的条件'].forEach(text=>goals.append(element('li',text)));panel.append(goals);
+    const startButton=button('',()=>{start();onStartVoice?.();},'guided-environment-start guided-primary');
+    startButton.append(
+      element('small','推荐主线 · 从零开始'),
+      element('strong','从地球整体环境开始'),
+      element('span','进入并播放第一课。先看整体环境，再逐层观察生态、植物和地区。')
+    );
+    panel.append(startButton,element('h2','从整体到局部，沿这条路线观看','guided-home-route-title'));
+    const route=element('ol',null,'guided-home-route');
+    route.setAttribute('aria-label','从整体环境到植物和地区的学习路线');
+    GUIDED_STAGES.forEach((row,index)=>{const li=element('li');const b=button('',()=>navigate(row.id));b.append(element('span',String(index+1),'guided-home-step'),element('strong',row.title),element('span',row.goal));li.append(b);route.append(li);});
+    panel.append(route);
+    const listen=element('label',null,'guided-listen-option'),checkbox=element('input');checkbox.type='checkbox';checkbox.checked=isAutoContinueEnabled();checkbox.setAttribute('aria-label','连续听讲，题目稍后回顾');checkbox.onchange=()=>setAutoContinueEnabled(checkbox.checked);listen.append(checkbox,element('span','连续听讲：讲完自动下一课；可随时暂停观察、回看或切换阶段。'));panel.append(listen);
     const actions=element('div',null,'guided-home-actions');
-    const startButton=button('',()=>{start();onStartVoice?.();},'guided-home-action');startButton.append(element('strong','需要地理基础'),element('span','从海陆、纬度和水循环听起；各阶段随时可跳转。'));
-    const resumeButton=button('',()=>{resume();onResumeVoice?.();},'guided-home-action'+(state.hasResume?' is-primary':''));resumeButton.disabled=!state.hasResume;
+    const resumeButton=button('',()=>{resume();onResumeVoice?.();},'guided-home-action');resumeButton.disabled=!state.hasResume;
     resumeButton.append(element('strong','继续学习'),element('span',state.hasResume?`${stage.title}${state.location.label?' · '+state.location.label:''} · ${state.stage==='review'?'整理解释':'继续讲解'}`:'首次进入，还没有保存的学习位置。'));
     const exploreButton=button('',()=>explore(),'guided-home-action');exploreButton.append(element('strong','自由查找'),element('span','直接浏览植物与地区，学习位置会保留。'));
-    actions.append(resumeButton,exploreButton,startButton);panel.append(actions);
+    actions.append(resumeButton,exploreButton);panel.append(actions);
     if(onOpenDirectory){const entry=button('',()=>onOpenDirectory(),'guided-directory-entry');entry.append(element('strong','按模块查阅全部课程'),element('span','7 个模块 · 直接选课程、植物或地区，打开课程可静音进入。'));panel.append(entry);}
     if(onRegionalExplore){const entry=button('',()=>{pauseForExplore();onRegionalExplore();},'guided-region-entry');entry.append(element('strong',`全球地区课 · ${regionalCount} 个地区`),element('span','按大洲、环境或植物查找，听气候、土壤、水源怎样影响分布。'));panel.append(entry);}
     if(homeOptions.preserveView)panel.append(button('返回刚才的页面，先自己看看',()=>pauseForExplore(),'guided-return-current'));
-    const listen=element('label',null,'guided-listen-option'),checkbox=element('input');checkbox.type='checkbox';checkbox.checked=isAutoContinueEnabled();checkbox.setAttribute('aria-label','连续听讲，题目稍后回顾');checkbox.onchange=()=>setAutoContinueEnabled(checkbox.checked);listen.append(checkbox,element('span','连续听讲：讲完自动下一课；判断题保留到回顾，可随时暂停作答。'));panel.append(listen);
-    const route=element('ol',null,'guided-home-route');
-    GUIDED_STAGES.forEach((row,index)=>{const li=element('li');const b=button('',()=>navigate(row.id));b.append(element('span',String(index+1),'guided-home-step'),element('strong',row.title),element('span',row.goal));li.append(b);route.append(li);});
-    panel.append(route);
+    const questions=element('details',null,'guided-question-shortcuts');
+    questions.append(element('summary','带着具体问题查阅植物'));
+    const questionPaths=element('div',null,'guided-question-paths');questionPaths.setAttribute('aria-label','按问题开始观看');
+    for(const item of [
+      {title:'同样是主食，稻、麦、玉米为何不同？',note:'籽粒与生长季 → 水稻真实地图 → 回顾差异。',location:{courseScope:'agriculture',view:'lesson',classId:'grains',pathId:'staples',cropId:'rice',step:0,questionPath:'grains'}},
+      {title:'银杏到处可见，地图为何还分原生与引入？',note:'种子与环境 → 银杏原生与引入地图 → 回顾记录含义。',location:{courseScope:'biodiversity',view:'lesson',cropId:'ginkgo',pathId:'seed-lineages',step:0,questionPath:'ginkgo'}}
+    ]){const b=button('',()=>{navigate('classes',item.location);onStartVoice?.();},'guided-question-path');b.append(element('small','选一个问题，进入并播放'),element('strong',item.title),element('span',item.note));questionPaths.append(b);}
+    questions.append(questionPaths);panel.append(questions);
     const coverage=element('details',null,'guided-coverage');coverage.append(element('summary','现在支持什么？信息覆盖到哪里？'));
     coverage.append(element('p',`图鉴有${globalThis.ATLAS_DATA.catalogue.entryCount}个代表条目：${globalThis.ATLAS_DATA.catalogue.agricultureCount}个农业与园艺条目按13类学习，其他${globalThis.ATLAS_DATA.catalogue.biodiversityCount}个植物各有完整课程。真实环境证据连接${regionalCount}个地区案例，地区课堂按气候、土壤和水源逐步解释。`));
     coverage.append(element('p',`农业统计覆盖${scope.production}个条目，原生与引入资料覆盖${scope.botanical}个条目；实物照片覆盖${scope.photos}个条目。土壤模型数值覆盖${scope.soilNumeric}处，${scope.soilDocumented}处保留文献根区解释与数值缺项，${scope.soilNotApplicable}处注明不适用。来源、时期和空间尺度在各课分别标明。`));
