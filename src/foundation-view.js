@@ -9,13 +9,24 @@ export function renderFoundationView(box,step,state,{onChange,onLocate,onListen}
   const update=value=>{state[step.id]=value;onChange?.();};
   const selected=state[step.id];
   const why=el('p',step.why,'foundation-why');
-  if(step.id==='landsea'){
+  const solarGuides={
+    'sun-earth':['先找太阳和照向地球的光线。','分清受光面、夜面与昼夜分界。','沿地轴找到南北极，再看与地轴垂直的赤道。'],
+    'rotation-day':['认准地面上同一个固定标记。','看标记随自转经过日出、白昼、日落与夜晚。','把每天的日照变化与实际气温区别开。'],
+    'orbit-seasons':['用小轨道图看地球一年里的位置。','对照公转平面、它的垂线和倾斜地轴。','比较六月、十二月和分日的受光方向与理论昼长。'],
+    'climate-bridge':['先看纬度与季节带来的日照背景。','再看大气、海洋和地形怎样改变当地条件。','最后联系叶片、根区、可用水和生长季。']
+  };
+  if(solarGuides[step.id]){
+    box.append(el('p',step.action,'foundation-instruction'));
+    const chain=el('ol',null,'foundation-cause-chain');
+    for(const text of solarGuides[step.id])chain.append(el('li',text));
+    box.append(chain,el('p','播放时跟随球上的变化；用字幕区的“上一幕”和“下一幕”回看。拖动地球只改变观察方向。','foundation-caption'));
+  }else if(step.id==='landsea'){
     box.append(el('p','先找一个熟悉的地方，再慢慢认其他地方。','foundation-instruction'));
     const buttons=el('div',null,'foundation-options');for(const [label,lon,lat] of [['找中国',105,34],['找非洲',20,4],['找南美洲',-60,-15]]){const b=el('button',label);b.onclick=()=>onLocate?.({lon,lat,label});buttons.append(b);}box.append(buttons);
     const guide=el('div',null,'foundation-land-key');guide.append(el('span','蓝色：海洋，大片相连的水'),el('span','绿色：陆地，我们生活的地面'));box.append(guide);
   }else if(step.id==='equator'){
     box.append(el('p','看地球上亮起来的那条环线：这就是赤道的位置。','foundation-instruction'));
-    const chain=el('div',null,'foundation-word-chain');chain.append(el('strong','北极'),el('span','北半球'),el('strong','赤道 · 地球的“腰线”'),el('span','南半球'),el('strong','南极'));box.append(chain);
+    const chain=el('div',null,'foundation-word-chain');chain.append(el('strong','北极'),el('span','北半球'),el('strong','赤道 · 与地轴垂直的一圈'),el('span','南半球'),el('strong','南极'));box.append(chain);
   }else if(step.id==='sunlight'){
     const active=selected||'direct';choices(box,[['direct','看照得直'],['slant','看照得斜']],active,update);
     canvas(box,'同样宽的一束阳光，直照时落在较小面积，斜照时铺开到较大面积。',ctx=>{

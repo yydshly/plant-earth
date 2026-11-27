@@ -21,10 +21,11 @@ import {createGlobeGuideControls} from './globe-guide-controls.js';
 import {learningPlaybackInput as getLearningPlaybackInput,learningPlayerPreview} from './learning-playback.js';
 import {createNarrationStage} from './narration-stage.js';
 import {createEnvironmentDemonstration} from './environment-demonstration.js';
+import {createSolarEarth} from './solar-earth.js';
 import {createGlobeAppearance} from './globe-appearance.js';
 import {createEarthSurface} from './earth-surface.js';
 import {createVisualFocus} from './visual-focus.js';
-import {scenesForPlayback,sceneAtCharacter,timeAtCharacter,characterAtTime,captionAtTime} from './narration-clock.js';
+import {scenesForPlayback,sceneAtCharacter,timeAtCharacter,sceneSeekTime,characterAtTime,captionAtTime} from './narration-clock.js';
 
 // Release the boot-only input guard before controllers install their own modal
 // focus rules. Do not overwrite those rules after the learning entry opens.
@@ -48,6 +49,7 @@ let globalEvidence=null,guidedCourse=null,learningFlatMap=null,courseDirectory=n
 let learning=null,learningMap=null,learningContext=null,geographyOrientation=null;
 let globeGuides=null,guideControls=null;
 let environmentDemonstration=null;
+let solarEarth=null,solarTimeline=null,solarVisualState=null;
 let narrationStage=null,narrationActive=false,narrationScenes=[],narrationKey='',narrationScene=null,narrationFollowing=true,narrationPreference=true,narrationCameraId='';
 try{narrationPreference=JSON.parse(localStorage.getItem('plant-earth-narration-follow-v1')||'true')!==false;narrationFollowing=narrationPreference;}catch{}
 const countryNames={CHN:'中国',IND:'印度',IDN:'印度尼西亚',RUS:'俄罗斯',BRA:'巴西',ARG:'阿根廷',USA:'美国',CAN:'加拿大',AUS:'澳大利亚',ZAF:'南非',EGY:'埃及',NGA:'尼日利亚',ETH:'埃塞俄比亚',FRA:'法国',ESP:'西班牙',IRN:'伊朗',SAU:'沙特阿拉伯',MEX:'墨西哥',PER:'秘鲁',KAZ:'哈萨克斯坦',MNG:'蒙古',TUR:'土耳其',TZA:'坦桑尼亚',COD:'刚果（金）',COL:'哥伦比亚',UKR:'乌克兰',SDN:'苏丹',DZA:'阿尔及利亚',NZL:'新西兰',JPN:'日本'};
@@ -98,6 +100,7 @@ function layoutGlobeAppearance(){
   appearanceControls.style.top=top+'px';appearanceControls.dataset.ready=String(earthSurface.getState().ready);surfaceCredit.hidden=!naturalSurface;surfaceButton.title=earthSurface.getState().ready?'历史地表影像；国家统计、气候和原生引入填色仍覆盖在上层。':'影像加载后显示；原简图仍可使用。';
 }
 function syncVisualFocus(){
+  if(solarTimeline){visualFocus.setFocus(null);visualFocus.beforeRender();return;}
   let target=null;
   if(globalEvidence?.isEnabled())target=globalEvidence.getVisualFocus();
   else if(learning?.isEnabled()){
@@ -139,10 +142,13 @@ function paintTexture(){
 }
 function updateDistributionLayerLegend(){const host=$('dist-layer-legend');if(!host)return;host.replaceChildren();host.hidden=layer==='geography';if(host.hidden)return;host.append(make('p',layer==='climate'?'历史气候 · 1951–2000':(crops.get(chapters[index].crop)?.name||'气候总览')+' · 当前底图'));const key=make('div',null,'legend');for(const item of $('legend').children)key.append(item.cloneNode(true));host.append(key);if(layer==='crop')host.append(make('p',$('map-context').textContent));}
 function draw(){
-  globe.rotation.set(view.lat*Math.PI/180,(-90-view.lon)*Math.PI/180,0,'XYZ');scene.updateMatrixWorld(true);if(globalEvidence?.isEnabled())immersive?.setNarrationMode(true);immersive?.beforeRender();layoutGlobeAppearance();distribution?.beforeRender();learningMap?.beforeRender();geographyOrientation?.beforeRender();globalEvidence?.beforeRender();globeGuides?.beforeRender();narrationStage?.beforeRender();syncVisualFocus();renderer.render(scene,camera);drawLabels();frame=0;
+  globe.rotation.set(view.lat*Math.PI/180,(-90-view.lon)*Math.PI/180,0,'XYZ');
+  updateSolarPlayback();solarEarth?.beforeRender();scene.updateMatrixWorld(true);
+  if(globalEvidence?.isEnabled())immersive?.setNarrationMode(true);immersive?.beforeRender();layoutGlobeAppearance();distribution?.beforeRender();learningMap?.beforeRender();geographyOrientation?.beforeRender();globalEvidence?.beforeRender();globeGuides?.beforeRender();narrationStage?.beforeRender();syncVisualFocus();renderer.render(scene,camera);drawLabels();frame=0;
+  if(solarTimeline&&!solarTimeline.preview&&!audio.paused&&!document.hidden)requestDraw();
 }
 function requestDraw(){if(!frame)frame=requestAnimationFrame(draw);}
-function resize(){const w=globeRoot.clientWidth,h=globeRoot.clientHeight;if(!w||!h)return;const aspect=w/h;let vertical=Math.max(1.12,1.12/aspect)/zoom,offset=0,offsetX=0;if(immersive?.isEnabled()){let insets=(globalEvidence?.isEnabled()&&globalEvidence.getInsets?.())||(learning?.isEnabled()&&(learningFlatMap?.getInsets(learning.getInsets?.())||learning.getInsets?.()))||(distribution?.isEnabled()&&distribution.getInsets?.())||immersive.getInsets();if(learning?.isEnabled())insets=environmentDemonstration?.getInsets(insets)||insets;const available=Math.max(globalEvidence?.isEnabled()?60:150,h-insets.top-insets.bottom),availableWidth=Math.max(180,w-(insets.left||0)-(insets.right||0)),diameter=Math.min((learning?.isEnabled()||globalEvidence?.isEnabled())?availableWidth*.9:w*(w<700?.86:.61),available*.9);vertical=h/diameter/zoom/(insets.focusScale||1);const center=insets.top+available/2;offset=vertical*(center*2/h-1);if(learning?.isEnabled()||globalEvidence?.isEnabled())offsetX=vertical*aspect*(1-2*((insets.left||0)+availableWidth/2)/w);}camera.left=-vertical*aspect+offsetX;camera.right=vertical*aspect+offsetX;camera.top=vertical+offset;camera.bottom=-vertical+offset;camera.updateProjectionMatrix();renderer.setSize(w,h,false);globeRoot.dataset.earthViewport=JSON.stringify({left:w/2-offsetX*h/(2*vertical)-h/(2*vertical),top:h/2+offset*h/(2*vertical)-h/(2*vertical),diameter:h/vertical});learningFlatMap?.relayout();environmentDemonstration?.relayout();requestDraw();}
+function resize(){const w=globeRoot.clientWidth,h=globeRoot.clientHeight;if(!w||!h)return;const aspect=w/h;let vertical=Math.max(1.12,1.12/aspect)/zoom,offset=0,offsetX=0;if(immersive?.isEnabled()){let insets=(globalEvidence?.isEnabled()&&globalEvidence.getInsets?.())||(learning?.isEnabled()&&(learningFlatMap?.getInsets(learning.getInsets?.())||learning.getInsets?.()))||(distribution?.isEnabled()&&distribution.getInsets?.())||immersive.getInsets();if(learning?.isEnabled())insets=environmentDemonstration?.getInsets(insets)||insets;insets=solarEarth?.getInsets(insets)||insets;const available=Math.max(globalEvidence?.isEnabled()?60:150,h-insets.top-insets.bottom),availableWidth=Math.max(180,w-(insets.left||0)-(insets.right||0)),diameter=Math.min((learning?.isEnabled()||globalEvidence?.isEnabled())?availableWidth*.9:w*(w<700?.86:.61),available*.9);vertical=h/diameter/zoom/(insets.focusScale||1);const center=insets.top+available/2;offset=vertical*(center*2/h-1);if(learning?.isEnabled()||globalEvidence?.isEnabled())offsetX=vertical*aspect*(1-2*((insets.left||0)+availableWidth/2)/w);}camera.left=-vertical*aspect+offsetX;camera.right=vertical*aspect+offsetX;camera.top=vertical+offset;camera.bottom=-vertical+offset;camera.updateProjectionMatrix();renderer.setSize(w,h,false);globeRoot.dataset.earthViewport=JSON.stringify({left:w/2-offsetX*h/(2*vertical)-h/(2*vertical),top:h/2+offset*h/(2*vertical)-h/(2*vertical),diameter:h/vertical});learningFlatMap?.relayout();environmentDemonstration?.relayout();requestDraw();}
 function moveTo(lon,lat,animate=true){
   cancelAnimationFrame(movement);const target={lon,lat:Math.max(-82,Math.min(82,lat))};
   if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){view=target;requestDraw();return;}
@@ -194,9 +200,9 @@ function drawLabels(){
 }
 function setFollowing(value){follow=value;$('follow').setAttribute('aria-pressed',String(follow));$('follow').textContent=follow?'跟随讲解':'自由查看';save();immersive?.onTime();}
 let drag=null;
-renderer.domElement.addEventListener('pointerdown',e=>{cancelAnimationFrame(movement);drag={x:e.clientX,y:e.clientY,lon:view.lon,lat:view.lat,moved:false};renderer.domElement.setPointerCapture(e.pointerId);});
-renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){freeRotation=true;view={lon:drag.lon-dx*.28,lat:Math.max(-82,Math.min(82,drag.lat+dy*.24))};requestDraw();}});
-renderer.domElement.addEventListener('pointerup',e=>{if(drag?.moved){globalEvidence?.userExplore();setFollowing(false);if(narrationActive)setNarrationFollowing(false,false);}else if(drag){if(distribution?.pick(e)||immersive?.pick(e)){drag=null;return;}const bounds=renderer.domElement.getBoundingClientRect(),pointer=new THREE.Vector2((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1),ray=new THREE.Raycaster();scene.updateMatrixWorld(true);ray.setFromCamera(pointer,camera);const hit=ray.intersectObject(earth)[0];if(hit){const p=globe.worldToLocal(hit.point.clone()).normalize();inspectPoint(Math.atan2(-p.z,p.x)*180/Math.PI,Math.asin(p.y)*180/Math.PI);}}drag=null;});
+renderer.domElement.addEventListener('pointerdown',e=>{cancelAnimationFrame(movement);drag={x:e.clientX,y:e.clientY,lon:view.lon,lat:view.lat,moved:false,solar:!!solarTimeline,observation:solarEarth?.getState().observation};renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){if(drag.solar&&solarTimeline){solarEarth.setObservation({yaw:(drag.observation?.yaw||0)+dx*.005,pitch:(drag.observation?.pitch||0)+dy*.005});}else{freeRotation=true;view={lon:drag.lon-dx*.28,lat:Math.max(-82,Math.min(82,drag.lat+dy*.24))};}requestDraw();}});
+renderer.domElement.addEventListener('pointerup',e=>{if(drag?.solar){drag=null;return;}if(drag?.moved){globalEvidence?.userExplore();setFollowing(false);if(narrationActive)setNarrationFollowing(false,false);}else if(drag){if(distribution?.pick(e)||immersive?.pick(e)){drag=null;return;}const bounds=renderer.domElement.getBoundingClientRect(),pointer=new THREE.Vector2((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1),ray=new THREE.Raycaster();scene.updateMatrixWorld(true);ray.setFromCamera(pointer,camera);const hit=ray.intersectObject(earth)[0];if(hit){const p=globe.worldToLocal(hit.point.clone()).normalize();inspectPoint(Math.atan2(-p.z,p.x)*180/Math.PI,Math.asin(p.y)*180/Math.PI);}}drag=null;});
 renderer.domElement.addEventListener('pointercancel',()=>{drag=null;});
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.85,Math.min(1.7,zoom-e.deltaY*.001));resize();},{passive:false});
 $('follow').onclick=()=>{if(narrationActive){setNarrationFollowing(!narrationFollowing);return;}setFollowing(!follow);if(follow){freeRotation=false;focusBeat();}};
@@ -346,8 +352,41 @@ function restoreLearningVisual(){
   else if(mode==='application'&&Number.isFinite(stop?.lon))learningMap.focusCase(stop);
   globeGuides?.setContext({scope:mode==='foundation'?'foundation':'learning',lesson:stop?.id||mode});guideControls?.relayout();
 }
+function updateSolarPlayback(){
+  if(!solarTimeline||!solarEarth)return;
+  solarEarth.setPlayback({
+    currentTime:solarTimeline.preview?0:audio.currentTime||0,
+    sceneStartTime:solarTimeline.start,
+    sceneEndTime:solarTimeline.end,
+    playing:!solarTimeline.preview&&!audio.paused,
+    following:narrationFollowing
+  });
+}
+function setSolarScene(next,{chapter=chapters[index],record=recording,scenes=narrationScenes,preview=false}={}){
+  const active=!!next?.solar;
+  if(active&&!solarVisualState){
+    solarVisualState={markers:currentMarkers.visible,pin:locationPin.visible,guides:globeGuides?.getState().enabled};
+    currentMarkers.visible=false;locationPin.visible=false;globeGuides?.setEnabled(false);
+    if(learningFlatMap?.getState().mode==='map')learningFlatMap.setMode('globe');
+  }else if(!active&&solarVisualState){
+    currentMarkers.visible=solarVisualState.markers;locationPin.visible=solarVisualState.pin;
+    globeGuides?.setEnabled(solarVisualState.guides!==false);solarVisualState=null;
+  }
+  document.body.classList.toggle('is-solar-lesson',active);
+  if(active){learningMap?.hide();geographyOrientation?.hide();}
+  if(active){
+    const followingScene=scenes.find(scene=>scene.anchorOffset>next.anchorOffset);
+    solarTimeline={
+      preview,
+      start:preview?0:timeAtCharacter(chapter,record,next.anchorOffset),
+      end:preview?1:followingScene?timeAtCharacter(chapter,record,followingScene.anchorOffset):record?.duration||audio.duration||1
+    };
+  }else solarTimeline=null;
+  solarEarth?.setScene(active?next:null);updateSolarPlayback();
+}
 function clearNarration(){
   environmentDemonstration?.clear();
+  setSolarScene(null);
   if(!narrationActive)return;
   narrationActive=false;narrationKey='';narrationScene=null;narrationCameraId='';narrationScenes=[];
   narrationStage?.clear();immersive?.setNarrationMode(false);
@@ -367,6 +406,7 @@ function syncNarration(characterOffset=null,forceFocus=false){
   if(!next){clearNarration();return;}
   const changed=narrationScene?.id!==next.id;
   narrationScene=next;narrationActive=true;
+  setSolarScene(next);
   document.body.classList.add('has-narration-scene');document.body.classList.toggle('narration-playing',!audio.paused);
   immersive?.setNarrationMode(true);distribution?.setVisualsHidden(true);learningMap?.hide();geographyOrientation?.hide();
   if(changed||forceFocus){narrationStage.setScenes(narrationScenes,next.stepIndex);environmentDemonstration?.setScenes(narrationScenes,next.stepIndex);}
@@ -374,7 +414,9 @@ function syncNarration(characterOffset=null,forceFocus=false){
   environmentDemonstration?.setScene(next,{playing:!audio.paused,following:narrationFollowing,currentTime:audio.currentTime||0});
   if(changed)learning?.applyNarrationScene?.(next,chapter.id);
   if(narrationFollowing&&(narrationCameraId!==next.id||forceFocus)){
-    narrationCameraId=next.id;freeRotation=false;moveTo(next.focus.lon,next.focus.lat);
+    narrationCameraId=next.id;freeRotation=false;
+    if(!next.solar)moveTo(next.focus.lon,next.focus.lat);
+    else if(forceFocus)solarEarth?.resetObservation();
     globeGuides?.setContext({scope:'learning',lesson:next.guideLesson||next.effect,guideGroups:next.guideGroups,reason:next.lookAt,focus:next.focus});guideControls?.relayout();
   }
   if(changed||forceFocus){if(learning?.isEnabled())learningFlatMap?.setContext({lon:next.focus.lon,lat:next.focus.lat,title:next.focus.label||next.focus.region||next.lookAt||next.title||chapter.title,foundationStep:learningContext?.mode==='foundation'?learningContext.stop:undefined,stop:learningContext?.stop,pointMeaning:'当前语音的教学定位；不表示完整物种分布或适生范围。'});resize();}
@@ -386,7 +428,8 @@ function setNarrationFollowing(value,persist=true){
 }
 function seekNarrationScene(targetIndex,targetScene){
   const target=targetScene||narrationScenes[targetIndex];if(!target||!recording||audio.readyState<1)return;
-  let time=timeAtCharacter(chapters[index],recording,target.anchorOffset);
+  if(distributionRoute?.loading)return;
+  let time=sceneSeekTime(chapters[index],recording,target.anchorOffset);
   if(distributionRoute){distributionRoute.allowContinue=false;time=Math.max(distributionRoute.clipStart,Math.min(time,distributionRoute.clipEnd-.03));distributionRoute.finished=false;}
   audio.currentTime=time;narrationFollowing=true;setFollowing(true);narrationCameraId='';sync();syncNarration(null,true);scheduleDistributionClip();
 }
@@ -448,7 +491,18 @@ function setLearningFocus(mode,stop=null,plantId=null){
   syncLearningFlatMap();resize();renderDistributionPlayback();
 }
 function foundationGeography(step,point=null){learningFlatMap?.setEnabled(learning?.isEnabled());learningFlatMap?.setContext({foundationStep:step,lon:point?.lon??step.lon,lat:point?.lat??step.lat,title:point?.label||step.title,pointMeaning:'本课地理参照位置；用于认识海陆、纬度与环境。'});const mode=['watercycle','forest','contrast'].includes(step.mode)?'rainforest':step.mode;const p=point||{lon:step.lon,lat:step.lat,label:step.id==='check-pattern'?'非洲 · 对照起点':step.id==='water-cycle'||step.id==='forest'||step.id==='rainforest'?'婆罗洲 · 东南亚':step.title};geographyOrientation.setMode(mode,{...p,path:p.label?.includes('撒哈拉')?'非洲 → 撒哈拉中部':p.label?.includes('非洲')?'非洲':p.label?.includes('南美')?'南美洲':'亚洲 → 东南亚 → 婆罗洲（岛屿）'});}
-function setFoundationFocus(step){cancelDistributionRoute(true);learningContext={mode:'foundation',stop:step,plantId:null};distribution.setVisualsHidden(true);learningMap.hide();globeGuides?.setContext({scope:'foundation',lesson:step.id,focus:{lon:step.lon,lat:step.lat}});guideControls?.relayout();setFollowing(false);zoom=1;setLayer('geography');foundationGeography(step);moveTo(step.lon,step.lat);resize();renderDistributionPlayback();}
+function setFoundationFocus(step){
+  cancelDistributionRoute(true);learningContext={mode:'foundation',stop:step,plantId:null};
+  distribution.setVisualsHidden(true);learningMap.hide();
+  globeGuides?.setContext({scope:'foundation',lesson:step.id,focus:{lon:step.lon,lat:step.lat}});guideControls?.relayout();
+  setFollowing(false);zoom=1;setLayer('geography');foundationGeography(step);moveTo(step.lon,step.lat);
+  const chapter=chapters.find(item=>item.id==='foundation-'+step.id);
+  if(chapter){
+    const record=recordings.get(chapter.id),scenes=scenesForPlayback(chapter,record,null,crops);
+    if(scenes[0]?.solar){solarEarth?.resetObservation();setSolarScene(scenes[0],{chapter,record,scenes,preview:true});}
+  }
+  resize();renderDistributionPlayback();
+}
 function setApplicationFocus(context){
   cancelDistributionRoute(true);const point=context.plantId?teachingPlacement(context.plantId,context):null;
   const location={...context,lon:point?.lon??context.lon,lat:point?.lat??context.lat,region:point?.region||context.label||context.title,mapNote:context.mapNote||(point?'栽培地区示例；模型与区域中心不表示现场、种植面积或完整范围。':'假设练习定位；条件以题目线索为准，不代表此点的实测环境或完整植物范围。')};
@@ -465,6 +519,7 @@ learning=createLearningJourney({data:D,crops,distribution,audio,onProgress:locat
 globeGuides=createGlobeGuides({globe,camera,globeRoot,vector,requestDraw,onExplain:meta=>guideControls?.explain(meta)});
 guideControls=createGlobeGuideControls({guides:globeGuides,getContext:()=>({learning:learning.isEnabled()}),onChange:state=>{$('latitude-lines').checked=state.groups.equator&&state.groups.tropics;requestDraw();}});
 narrationStage=createNarrationStage({globe,camera,globeRoot,vector,requestDraw,onSeek:seekNarrationScene,onFollow:setNarrationFollowing});
+solarEarth=createSolarEarth({scene,globe,earth,camera,globeRoot,vector,requestDraw,onLayout:resize});
 environmentDemonstration=createEnvironmentDemonstration({data:D,onSeek:seekNarrationScene,onFollow:setNarrationFollowing,onLayout:resize});
 $('latitude-lines').onchange=()=>{if(immersive.isEnabled()){globeGuides.setGroup('equator',$('latitude-lines').checked);globeGuides.setGroup('tropics',$('latitude-lines').checked);guideControls.sync();}else paintTexture();};
 $('imm-exit').addEventListener('click',()=>learning.close(),{capture:true});
@@ -472,7 +527,7 @@ $('imm-distribution').onclick=()=>{if(learning.isEnabled())learning.close();else
 const defaultImmSeek=$('imm-seek').oninput;$('imm-seek').oninput=()=>{const route=distributionRoute;if(distribution.isEnabled()&&route&&!route.loading){route.allowContinue=false;route.finished=false;audio.currentTime=route.clipStart+Number($('imm-seek').value)/1000*Math.max(0,route.clipEnd-route.clipStart-.04);sync();scheduleDistributionClip();}else defaultImmSeek();};
 for(const [id,delta] of [['imm-prev',-1],['imm-next',1]]){const fallback=$(id).onclick;$(id).onclick=()=>{if(distributionRoute&&distribution.isEnabled()){distributionRoute.allowContinue=false;const next=distributionRoute.cursor+delta;if(next>=0&&next<distributionRoute.items.length){distributionRoute.cursor=next;loadDistributionRouteItem();}}else fallback();};}
 for(const event of ['play','playing','pause','ended','error','ratechange','seeked'])audio.addEventListener(event,renderDistributionPlayback);
-$('imm-reset-view').onclick=()=>{if(distribution.isEnabled()){if(distribution.getState().regionId)distribution.backToRegion();else distribution.goGlobal();}else $('focus').click();};
+$('imm-reset-view').onclick=()=>{if(solarTimeline){solarEarth.resetObservation();requestDraw();return;}if(distribution.isEnabled()){if(distribution.getState().regionId)distribution.backToRegion();else distribution.goGlobal();}else $('focus').click();};
 $('open-catalog').onclick=()=>catalog.open();$('imm-catalog').onclick=()=>{learning.close();catalog.open();};$('imm-filter').onclick=()=>catalog.open();
 $('catalog-total').textContent=D.crops.length+' 个代表植物条目';
 createChapters();setChapter(index,false,restoredTime);resizeObserver=new ResizeObserver(resize);resizeObserver.observe(globeRoot);resize();$('loading').hidden=true;

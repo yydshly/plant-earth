@@ -5,6 +5,8 @@ import {biodiversityProgress} from './biodiversity-model.js';
 import {mountClassQuiz} from './crop-class-quiz.js';
 import {readClassCheckAnswers,saveClassCheckAnswer,getStoredClassCheckProgress} from './class-check-store.js';
 import {readOpenedTopics,renderTeachingFocus} from './teaching-focus.js';
+import {FOUNDATION_STEPS} from './foundation-content.js';
+import {FOUNDATION_PROGRESS_VERSION} from './foundation-progress.js';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action)=>{const b=el('button',text);b.type='button';b.onclick=action;return b;};
@@ -48,7 +50,7 @@ export function connectGuidedLearning({learning,globalEvidence,audio,onLayout,on
       if(stage==='classes')journey.report({stage,location:classLocation({...globalEvidence.getClassUI(),cropId:globalEvidence.getClassUI().cropId||globalEvidence.getState().cropId})});
       else if(stage==='map')journey.report({stage,location:mapLocation(globalEvidence.getState())});
       else if(stage==='foundation'||stage==='environments'){
-        const state=learning.getState();journey.report({stage,location:{foundationIndex:state.foundationIndex,index:state.index,view:state.view,selectedPlantId:state.selectedPlantId,bridge:state.stage==='bridge',label:stage==='foundation'?`基础 ${state.foundationIndex+1} / 7`:`案例 ${state.index+1} / 6`}});
+        const state=learning.getState();journey.report({stage,location:{foundationIndex:state.foundationIndex,foundationStepId:state.foundationStepId,foundationVersion:FOUNDATION_PROGRESS_VERSION,index:state.index,view:state.view,selectedPlantId:state.selectedPlantId,bridge:state.stage==='bridge',label:stage==='foundation'?`基础 ${state.foundationIndex+1} / ${FOUNDATION_STEPS.length}`:`案例 ${state.index+1} / 6`}});
       }
     });
   }
@@ -62,7 +64,7 @@ export function connectGuidedLearning({learning,globalEvidence,audio,onLayout,on
     const extra=el('section');extra.append(el('h2','换一个角度，试着解释'));const actions=el('div',null,'course-review-links');actions.append(button('比较水稻、小麦和玉米',()=>legacyExercise('crops')),button('面对新地区，选依据并解释',()=>legacyExercise('transfer')));extra.append(actions,el('p','练习会保留综合回顾的位置，可从“学习起点 → 继续学习”返回。','course-review-note'));root.append(extra);
     const counts=el('div',null,'course-review-counts');
     for(const [title,value,note] of [
-      ['地球基础',`${state.foundationViewed.length} / 7`,'浏览过的基础章节'],
+      ['地球基础',`${state.foundationViewed.length} / ${FOUNDATION_STEPS.length}`,'浏览过的基础章节'],
       ['生态案例',`${state.answered} / 6`,'已作答；当前相符 '+state.correct+' 题'],
       ['农业分类',`${progress.classAttempted} / 13`,'已作答；当前相符 '+progress.classCorrect+' 题'],
       ['其他植物',`${bioProgress.attempted} / ${bioProgress.total}`,'已作答；当前相符 '+bioProgress.correct+' 题']
@@ -91,7 +93,7 @@ export function connectGuidedLearning({learning,globalEvidence,audio,onLayout,on
   }
   const old=learning.getState(),oldStage=old.resumeStage==='bridge'?'environments':['foundation','environments'].includes(old.resumeStage)?old.resumeStage:null;
   journey=createGuidedJourney({onOpenDirectory,onRegionalExplore:()=>globalEvidence.openRegionalCourse?.(),regionalCount:globalEvidence.getRegionalCount?.()||25,onNavigate:navigate,onExplore:freelyExplore,onPause:pause,onLayout,getReview:review,onHomeDismiss:rememberWelcome,onStartVoice:playCurrentGuidedNarration,onResumeVoice:playCurrentGuidedNarration,
-    initialProgress:oldStage?{resume:{stage:oldStage,location:{foundationIndex:old.foundationIndex,index:old.index,view:old.view,selectedPlantId:old.selectedPlantId,bridge:old.resumeStage==='bridge'}},visited:[]}:undefined});
+    initialProgress:oldStage?{version:FOUNDATION_PROGRESS_VERSION,resume:{stage:oldStage,location:{foundationIndex:old.foundationIndex,foundationStepId:old.foundationStepId,foundationVersion:FOUNDATION_PROGRESS_VERSION,index:old.index,view:old.view,selectedPlantId:old.selectedPlantId,bridge:old.resumeStage==='bridge'}},visited:[]}:undefined});
   for(const selector of ['.topbar','.imm-header-actions','.learn-header-actions','.global-head-actions']){
     const parent=document.querySelector(selector);if(!parent)continue;const b=button('学习导航',()=>journey.showHome({preserveView:true}));b.className='course-home-button';b.title='选择观看问题、继续学习或按模块查阅';parent.prepend(b);
   }
@@ -105,10 +107,10 @@ export function connectGuidedLearning({learning,globalEvidence,audio,onLayout,on
     openModule(stage,location,{play=false}={}){const target=journey.navigate(stage,location);if(!target)return false;if(play===true)playCurrentGuidedNarration();return true;},
     isNavigating:()=>navigating,
     isActive:()=>journey.isActive(),
-    onLearningProgress(location){if(navigating||!journey.isActive())return;const stage=location.stage==='bridge'?'environments':location.stage;if(!['foundation','environments'].includes(stage))return;journey.report({stage,location:{...location,bridge:location.stage==='bridge',label:stage==='foundation'?`基础 ${location.foundationIndex+1} / 7`:`案例 ${location.index+1} / 6`}});},
+    onLearningProgress(location){if(navigating||!journey.isActive())return;const stage=location.stage==='bridge'?'environments':location.stage;if(!['foundation','environments'].includes(stage))return;journey.report({stage,location:{...location,bridge:location.stage==='bridge',label:stage==='foundation'?`基础 ${location.foundationIndex+1} / ${FOUNDATION_STEPS.length}`:`案例 ${location.index+1} / 6`}});},
     onStageNext(stage,options={}){if(!navigating&&journey.isActive()&&journey.getState().stage===stage){journey.next();if(options.autoplay&&stage==='environments')continueVoice('classes');return true;}return false;},
     onRouteHome(){if(journey.isActive()){journey.showHome();return true;}return false;},
-    getStageNextLabel:stage=>journey.isActive()?(stage==='environments'?'接着认识作物类别':'接着看生态案例'):null,
+    getStageNextLabel:stage=>journey.isActive()?(stage==='environments'?'接着认识作物类别':'接着看生态环境'):null,
     onClassProgress(location){if(navigating||!journey.isActive()||journey.getState().stage!=='classes')return;journey.report({stage:'classes',location:classLocation({...location,cropId:location.cropId||globalEvidence.getState().cropId})});},
     onMapProgress(location){if(navigating||!journey.isActive()||journey.getState().stage!=='map')return;journey.report({stage:'map',location:mapLocation(location)});},
     onOpenCourse(location){if(!navigating&&journey.isActive()&&journey.getState().stage!=='classes'){journey.navigate('classes',location);return true;}return false;},

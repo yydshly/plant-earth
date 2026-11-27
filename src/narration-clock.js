@@ -22,6 +22,13 @@ export function timeAtCharacter(chapter,recording,offset){
   return clamp(cue.start+fraction*(cue.end-cue.start),0,Math.max(0,(recording?.duration||cue.end)-.02));
 }
 
+// Media clocks may truncate a requested time to microseconds. Enter the cue
+// slightly after its boundary so a backwards seek cannot show the prior cue.
+export function sceneSeekTime(chapter,recording,offset){
+  const duration=Number(recording?.duration)||0;
+  return Math.min(timeAtCharacter(chapter,recording,offset)+.02,Math.max(0,duration-.02));
+}
+
 // Keep the displayed sentence inside its provider cue and optional lesson
 // bounds. Splits within a long cue use the same character estimate as scenes;
 // this does not create or claim new word-level audio alignment.

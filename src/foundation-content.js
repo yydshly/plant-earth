@@ -1,13 +1,15 @@
+import {SOLAR_FOUNDATION_STEPS} from './foundation-solar-content.js';
+
 // A geography-and-ecology prelude for readers with no assumed vocabulary.
 // Locations guide the camera only. Process illustrations are simplified models,
 // not observations, forecasts, measured weather or complete vegetation ranges.
 export const FOUNDATION_INTRO = {
-  title:'先认识地球，再理解雨林',
-  summary:'不用先懂地理。从陆地与海洋开始，沿着阳光、水和植物的关系，一步一步看懂。',
+  title:'先认识太阳与地球，再理解植物',
+  summary:'从太阳供能、地轴与赤道、自转昼夜和公转四季开始，再沿着地区水热条件走向生态和植物。',
   scope:'先导中的光束、水汽与森林结构是原理示意；地图位置只是帮助定位。'
 };
 
-export const FOUNDATION_STEPS = [
+const EXISTING_FOUNDATION_STEPS = [
   {
     id:'landsea', title:'这个球上，哪里是陆地和海洋？', kicker:'先认识地图 · 1 / 7',
     lon:105, lat:28, mode:'landsea',
@@ -162,3 +164,14 @@ export const FOUNDATION_STEPS = [
     ]
   }
 ];
+
+// Persisted numeric positions from the original seven lessons map through these
+// identities. New saves use the lesson id as their stable position.
+export const LEGACY_FOUNDATION_IDS=['landsea','equator','sunlight','water-cycle','forest','rainforest','check-pattern'];
+const FOUNDATION_ORDER=['sun-earth','equator','rotation-day','orbit-seasons','landsea','sunlight','climate-bridge','water-cycle','forest','rainforest','check-pattern'];
+const SHORT_TITLES={landsea:'海陆',equator:'赤道',sunlight:'日照角度','water-cycle':'水循环',forest:'森林',rainforest:'雨林','check-pattern':'环境对照'};
+const foundationById=new Map([...EXISTING_FOUNDATION_STEPS,...SOLAR_FOUNDATION_STEPS].map(step=>[step.id,step]));
+export const FOUNDATION_STEPS=FOUNDATION_ORDER.map((id,index)=>{
+  const step=foundationById.get(id);
+  return {...step,shortTitle:step.shortTitle||SHORT_TITLES[id],kicker:step.kicker.replace(/\s*·\s*\d+\s*\/\s*\d+$/,'')+' · '+(index+1)+' / '+FOUNDATION_ORDER.length};
+});

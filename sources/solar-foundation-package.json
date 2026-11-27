@@ -1,0 +1,531 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-28",
+  "routeOrder": [
+    "sun-earth",
+    "equator",
+    "rotation-day",
+    "orbit-seasons",
+    "landsea",
+    "sunlight",
+    "climate-bridge",
+    "water-cycle",
+    "forest",
+    "rainforest",
+    "check-pattern"
+  ],
+  "chapters": [
+    {
+      "id": "foundation-sun-earth",
+      "crop": "climate",
+      "cropId": "climate",
+      "group": "地理与生态基础",
+      "title": "先看整体：太阳怎样照亮地球？",
+      "lon": 105,
+      "lat": 15,
+      "subtitle": "先找太阳、光线和地球，再看地球的亮面与暗面。地轴连接南北极，赤道与地轴垂直。",
+      "shape": "overview",
+      "text": "先把视角拉开，找到太阳和地球。太阳发出光，光到达地球，为地表加热，也为植物的光合作用提供能量。图中的太阳、地球和距离经过缩放，方便同时观察。现在先沿着光线，看它照向地球的哪一侧。地球是球形，在这个简化模型里，同一时刻约有一半表面朝向太阳，另一半背向太阳。朝向太阳的一面得到直接日照，背向太阳的一面处在夜晚。亮面与暗面的分界会随着地球运动改变它经过的地点。接着找贯穿南北极的那条假想直线，它叫地轴。地球绕地轴自转。经过地心、与地轴垂直的平面，与地表相交形成一圈赤道。即使你转动观察角度，赤道与地轴的这个关系也保持不变。下一步沿赤道，认识南北半球和纬度。",
+      "sources": [
+        "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-earth/",
+        "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/",
+        "https://aa.usno.navy.mil/faq/seasons_orbit"
+      ],
+      "labels": [
+        {
+          "text": "先看整体：太阳怎样照亮地球？",
+          "lon": 105,
+          "lat": 15,
+          "kind": "region"
+        }
+      ],
+      "morphology": {
+        "type": "overview",
+        "label": "太阳、地球与环境",
+        "parts": [
+          "受光",
+          "运动",
+          "环境"
+        ],
+        "note": "日地关系的原理示意，不按真实比例，不表示实时天象或当地天气"
+      },
+      "beats": [
+        {
+          "text": "先把视角拉开，找到太阳和地球。太阳发出光，光到达地球，为地表加热，也为植物的光合作用提供能量。图中的太阳、地球和距离经过缩放，方便同时观察。现在先沿着光线，看它照向地球的哪一侧。",
+          "lon": 105,
+          "lat": 15,
+          "label": "先看整体：太阳怎样照亮地球？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "地球是球形，在这个简化模型里，同一时刻约有一半表面朝向太阳，另一半背向太阳。朝向太阳的一面得到直接日照，背向太阳的一面处在夜晚。亮面与暗面的分界会随着地球运动改变它经过的地点。",
+          "lon": 105,
+          "lat": 15,
+          "label": "先看整体：太阳怎样照亮地球？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "接着找贯穿南北极的那条假想直线，它叫地轴。地球绕地轴自转。经过地心、与地轴垂直的平面，与地表相交形成一圈赤道。即使你转动观察角度，赤道与地轴的这个关系也保持不变。下一步沿赤道，认识南北半球和纬度。",
+          "lon": 105,
+          "lat": 15,
+          "label": "先看整体：太阳怎样照亮地球？",
+          "shapeMode": "geography"
+        }
+      ]
+    },
+    {
+      "id": "foundation-rotation-day",
+      "crop": "climate",
+      "cropId": "climate",
+      "group": "地理与生态基础",
+      "title": "同一个地点，怎样从白天走到黑夜？",
+      "lon": 110,
+      "lat": 30,
+      "subtitle": "固定观察地球上的一个地点，让它随地球自转经过日照面与夜面，理解一天中的受光变化。",
+      "shape": "overview",
+      "text": "现在只看地球上的一个固定标记。地球绕自己的地轴自西向东旋转，这叫自转。从北极上方向下看，方向是逆时针。标记固定在地面上，会随整颗地球一起转动。转动观察镜头，只是换一个方向看地球。跟着标记看：它从夜面转入亮面，经历日出附近的变化；继续经过白昼，再转向夜面，经历日落。地球继续自转，标记还会再次进入亮面。我们日常使用的一天平均约二十四小时，演示把这个过程加快，方便追踪。白天意味着有直接日照，黑夜意味着这个地点背向太阳。但日照强弱并不等于空气温度立刻同步变化，地面、海洋和大气都能储存和释放热量。先记住这一层：自转解释昼夜。下一课把时间拉到一年，解释四季为什么变化。",
+      "sources": [
+        "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-earth/",
+        "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/"
+      ],
+      "labels": [
+        {
+          "text": "同一个地点，怎样从白天走到黑夜？",
+          "lon": 110,
+          "lat": 30,
+          "kind": "region"
+        }
+      ],
+      "morphology": {
+        "type": "overview",
+        "label": "太阳、地球与环境",
+        "parts": [
+          "受光",
+          "运动",
+          "环境"
+        ],
+        "note": "日地关系的原理示意，不按真实比例，不表示实时天象或当地天气"
+      },
+      "beats": [
+        {
+          "text": "现在只看地球上的一个固定标记。地球绕自己的地轴自西向东旋转，这叫自转。从北极上方向下看，方向是逆时针。标记固定在地面上，会随整颗地球一起转动。转动观察镜头，只是换一个方向看地球。",
+          "lon": 110,
+          "lat": 30,
+          "label": "同一个地点，怎样从白天走到黑夜？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "跟着标记看：它从夜面转入亮面，经历日出附近的变化；继续经过白昼，再转向夜面，经历日落。地球继续自转，标记还会再次进入亮面。我们日常使用的一天平均约二十四小时，演示把这个过程加快，方便追踪。",
+          "lon": 110,
+          "lat": 30,
+          "label": "同一个地点，怎样从白天走到黑夜？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "白天意味着有直接日照，黑夜意味着这个地点背向太阳。但日照强弱并不等于空气温度立刻同步变化，地面、海洋和大气都能储存和释放热量。先记住这一层：自转解释昼夜。下一课把时间拉到一年，解释四季为什么变化。",
+          "lon": 110,
+          "lat": 30,
+          "label": "同一个地点，怎样从白天走到黑夜？",
+          "shapeMode": "geography"
+        }
+      ]
+    },
+    {
+      "id": "foundation-orbit-seasons",
+      "crop": "climate",
+      "cropId": "climate",
+      "group": "地理与生态基础",
+      "title": "一年里，南北半球为什么会交换季节？",
+      "lon": 110,
+      "lat": 30,
+      "subtitle": "地球约一年绕太阳一周，倾斜地轴在一年内近似保持指向，使南北半球的太阳高度与白昼长短交替变化。",
+      "shape": "overview",
+      "text": "把视角拉开，地球沿轨道绕太阳运行，这叫公转，约一年完成一周。把轨道所在的平面想成一张平纸，再画一条垂直于它的参照线。地轴与这条垂直线相差约二十三点四度，而且在一年内近似保持同一个空间指向。现在来到六月附近。北半球偏向太阳，北半球中纬度的正午太阳通常更高，白昼也更长，一天能够接收更多太阳能，进入夏季。同时，南半球中纬度的正午太阳较低，白昼较短，进入冬季。两半球的季节相反。半年后来到十二月附近，南半球偏向太阳，南北半球交换冬夏。再比较三月和九月附近，太阳直射位置在赤道附近，两半球的昼夜长短较接近。四季的主要原因是倾斜地轴配合公转，造成日照角度与白昼长短变化。接下来把这些变化放回地球上的海陆与地区。",
+      "sources": [
+        "https://aa.usno.navy.mil/faq/seasons_orbit",
+        "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/",
+        "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-earth/"
+      ],
+      "labels": [
+        {
+          "text": "一年里，南北半球为什么会交换季节？",
+          "lon": 110,
+          "lat": 30,
+          "kind": "region"
+        }
+      ],
+      "morphology": {
+        "type": "overview",
+        "label": "太阳、地球与环境",
+        "parts": [
+          "受光",
+          "运动",
+          "环境"
+        ],
+        "note": "日地关系的原理示意，不按真实比例，不表示实时天象或当地天气"
+      },
+      "beats": [
+        {
+          "text": "把视角拉开，地球沿轨道绕太阳运行，这叫公转，约一年完成一周。把轨道所在的平面想成一张平纸，再画一条垂直于它的参照线。地轴与这条垂直线相差约二十三点四度，而且在一年内近似保持同一个空间指向。",
+          "lon": 110,
+          "lat": 30,
+          "label": "一年里，南北半球为什么会交换季节？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "现在来到六月附近。北半球偏向太阳，北半球中纬度的正午太阳通常更高，白昼也更长，一天能够接收更多太阳能，进入夏季。同时，南半球中纬度的正午太阳较低，白昼较短，进入冬季。两半球的季节相反。",
+          "lon": 110,
+          "lat": 30,
+          "label": "一年里，南北半球为什么会交换季节？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "半年后来到十二月附近，南半球偏向太阳，南北半球交换冬夏。再比较三月和九月附近，太阳直射位置在赤道附近，两半球的昼夜长短较接近。四季的主要原因是倾斜地轴配合公转，造成日照角度与白昼长短变化。接下来把这些变化放回地球上的海陆与地区。",
+          "lon": 110,
+          "lat": 30,
+          "label": "一年里，南北半球为什么会交换季节？",
+          "shapeMode": "geography"
+        }
+      ]
+    },
+    {
+      "id": "foundation-climate-bridge",
+      "crop": "climate",
+      "cropId": "climate",
+      "group": "地理与生态基础",
+      "title": "日照差异，怎样接到气候和植物？",
+      "lon": 114,
+      "lat": 2,
+      "subtitle": "日照提供能量背景，海洋、大气、地形和水分继续改变地区条件。植物要同时面对光、温度、可用水和根区限制。",
+      "shape": "overview",
+      "text": "现在把太阳、地球和地区连起来看。纬度影响受光角度，地轴倾斜与公转改变一年里的日照和昼长。长期平均下，低纬与高纬得到的太阳能不同；同一地点也有季节变化。这些差异提供全球环境的能量背景。接着加入大气和海洋。受热不均推动空气和海水运动，地球自转也会影响大尺度运动方向。风可以输送水汽，山地能改变空气抬升和降雨，海陆位置会改变当地冷热。相同纬度的两个地方，环境仍可能有明显差异。最后回到植物。叶片要得到合适的光，生长需要合适温度，根要获得可用水和适当的根区条件。把这些条件在一年中能否配合起来，才能解释生长季、生态环境和植物分布。下一步跟着水循环，看水怎样从海洋进入空气，再来到陆地。",
+      "sources": [
+        "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/",
+        "https://www.noaa.gov/jetstream/global/global-atmospheric-circulations",
+        "https://www.noaa.gov/education/resource-collections/freshwater/water-cycle"
+      ],
+      "labels": [
+        {
+          "text": "日照差异，怎样接到气候和植物？",
+          "lon": 114,
+          "lat": 2,
+          "kind": "region"
+        }
+      ],
+      "morphology": {
+        "type": "overview",
+        "label": "太阳、地球与环境",
+        "parts": [
+          "受光",
+          "运动",
+          "环境"
+        ],
+        "note": "日地关系的原理示意，不按真实比例，不表示实时天象或当地天气"
+      },
+      "beats": [
+        {
+          "text": "现在把太阳、地球和地区连起来看。纬度影响受光角度，地轴倾斜与公转改变一年里的日照和昼长。长期平均下，低纬与高纬得到的太阳能不同；同一地点也有季节变化。这些差异提供全球环境的能量背景。",
+          "lon": 114,
+          "lat": 2,
+          "label": "日照差异，怎样接到气候和植物？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "接着加入大气和海洋。受热不均推动空气和海水运动，地球自转也会影响大尺度运动方向。风可以输送水汽，山地能改变空气抬升和降雨，海陆位置会改变当地冷热。相同纬度的两个地方，环境仍可能有明显差异。",
+          "lon": 114,
+          "lat": 2,
+          "label": "日照差异，怎样接到气候和植物？",
+          "shapeMode": "geography"
+        },
+        {
+          "text": "最后回到植物。叶片要得到合适的光，生长需要合适温度，根要获得可用水和适当的根区条件。把这些条件在一年中能否配合起来，才能解释生长季、生态环境和植物分布。下一步跟着水循环，看水怎样从海洋进入空气，再来到陆地。",
+          "lon": 114,
+          "lat": 2,
+          "label": "日照差异，怎样接到气候和植物？",
+          "shapeMode": "geography"
+        }
+      ]
+    }
+  ],
+  "recordings": [
+    {
+      "id": "foundation-sun-earth",
+      "file": "audio/foundation-sun-earth.mp3",
+      "duration": 61.956,
+      "cues": [
+        {
+          "text": "先把视角拉开，找到太阳和地球。太阳发出光，光到达地球，为地表加热，也为植物的光合作用提供能量。图中的太阳、地球和距离经过缩放，方便同时观察。",
+          "start": 0.0,
+          "end": 16.873786848072562,
+          "textStart": 0,
+          "textEnd": 70
+        },
+        {
+          "text": "现在先沿着光线，看它照向地球的哪一侧。地球是球形，在这个简化模型里，同一时刻约有一半表面朝向太阳，另一半背向太阳。朝向太阳的一面得到直接日照，背向太阳的一面处在夜晚。",
+          "start": 17.028,
+          "end": 34.34296598639455,
+          "textStart": 70,
+          "textEnd": 153
+        },
+        {
+          "text": "亮面与暗面的分界会随着地球运动改变它经过的地点。接着找贯穿南北极的那条假想直线，它叫地轴。地球绕地轴自转。",
+          "start": 34.488,
+          "end": 47.00804535147392,
+          "textStart": 153,
+          "textEnd": 206
+        },
+        {
+          "text": "经过地心、与地轴垂直的平面，与地表相交形成一圈赤道。",
+          "start": 47.20804535147392,
+          "end": 52.57634467120182,
+          "textStart": 206,
+          "textEnd": 232
+        },
+        {
+          "text": "即使你转动观察角度，赤道与地轴的这个关系也保持不变。下一步沿赤道，认识南北半球和纬度。",
+          "start": 52.74,
+          "end": 61.80027210884354,
+          "textStart": 232,
+          "textEnd": 275
+        }
+      ],
+      "textHash": "e78c529fce3ac2e8e29a52ccf36b6129dd223cde02a546c7983c0c5d855e40b1",
+      "provider": "MiniMax",
+      "model": "speech-2.8-hd",
+      "voiceId": "Chinese (Mandarin)_Gentleman",
+      "speed": 0.95,
+      "normalization": "basic"
+    },
+    {
+      "id": "foundation-rotation-day",
+      "file": "audio/foundation-rotation-day.mp3",
+      "duration": 64.404,
+      "cues": [
+        {
+          "text": "现在只看地球上的一个固定标记。地球绕自己的地轴自西向东旋转，这叫自转。从北极上方向下看，方向是逆时针。标记固定在地面上，会随整颗地球一起转动。",
+          "start": 0.0,
+          "end": 16.246848072562358,
+          "textStart": 0,
+          "textEnd": 71
+        },
+        {
+          "text": "转动观察镜头，只是换一个方向看地球。",
+          "start": 16.44684807256236,
+          "end": 19.574421768707484,
+          "textStart": 71,
+          "textEnd": 89
+        },
+        {
+          "text": "跟着标记看：它从夜面转入亮面，经历日出附近的变化；继续经过白昼，再转向夜面，经历日落。地球继续自转，标记还会再次进入亮面。",
+          "start": 19.728,
+          "end": 35.02282993197279,
+          "textStart": 89,
+          "textEnd": 150
+        },
+        {
+          "text": "我们日常使用的一天平均约二十四小时，演示把这个过程加快，方便追踪。白天意味着有直接日照，黑夜意味着这个地点背向太阳。",
+          "start": 35.172,
+          "end": 46.6935873015873,
+          "textStart": 150,
+          "textEnd": 208
+        },
+        {
+          "text": "但日照强弱并不等于空气温度立刻同步变化，地面、海洋和大气都能储存和释放热量。先记住这一层：自转解释昼夜。下一课把时间拉到一年，解释四季为什么变化。",
+          "start": 46.836,
+          "end": 64.24384580498867,
+          "textStart": 208,
+          "textEnd": 281
+        }
+      ],
+      "textHash": "a13463cf20cad77457d5f16cb06081b0c4c98248f9b284502bf8d1ebfed26992",
+      "provider": "MiniMax",
+      "model": "speech-2.8-hd",
+      "voiceId": "Chinese (Mandarin)_Gentleman",
+      "speed": 0.95,
+      "normalization": "basic"
+    },
+    {
+      "id": "foundation-orbit-seasons",
+      "file": "audio/foundation-orbit-seasons.mp3",
+      "duration": 68.184,
+      "cues": [
+        {
+          "text": "把视角拉开，地球沿轨道绕太阳运行，这叫公转，约一年完成一周。把轨道所在的平面想成一张平纸，再画一条垂直于它的参照线。",
+          "start": 0.0,
+          "end": 12.4,
+          "textStart": 0,
+          "textEnd": 58
+        },
+        {
+          "text": "地轴与这条垂直线相差约二十三点四度，而且在一年内近似保持同一个空间指向。现在来到六月附近。",
+          "start": 12.564,
+          "end": 22.34409070294785,
+          "textStart": 58,
+          "textEnd": 103
+        },
+        {
+          "text": "北半球偏向太阳，北半球中纬度的正午太阳通常更高，白昼也更长，一天能够接收更多太阳能，进入夏季。",
+          "start": 22.5,
+          "end": 33.22049886621315,
+          "textStart": 103,
+          "textEnd": 150
+        },
+        {
+          "text": "同时，南半球中纬度的正午太阳较低，白昼较短，进入冬季。两半球的季节相反。",
+          "start": 33.42049886621315,
+          "end": 40.855374149659866,
+          "textStart": 150,
+          "textEnd": 186
+        },
+        {
+          "text": "半年后来到十二月附近，南半球偏向太阳，南北半球交换冬夏。再比较三月和九月附近，太阳直射位置在赤道附近，两半球的昼夜长短较接近。",
+          "start": 41.004,
+          "end": 55.81121088435374,
+          "textStart": 186,
+          "textEnd": 249
+        },
+        {
+          "text": "四季的主要原因是倾斜地轴配合公转，造成日照角度与白昼长短变化。接下来把这些变化放回地球上的海陆与地区。",
+          "start": 55.98,
+          "end": 68.04725623582766,
+          "textStart": 249,
+          "textEnd": 300
+        }
+      ],
+      "textHash": "cb5fc01f7bb0e0784a2381919da9e9c99addc405c0225afbb4dd5896c65bca87",
+      "provider": "MiniMax",
+      "model": "speech-2.8-hd",
+      "voiceId": "Chinese (Mandarin)_Gentleman",
+      "speed": 0.95,
+      "normalization": "basic"
+    },
+    {
+      "id": "foundation-climate-bridge",
+      "file": "audio/foundation-climate-bridge.mp3",
+      "duration": 65.196,
+      "cues": [
+        {
+          "text": "现在把太阳、地球和地区连起来看。纬度影响受光角度，地轴倾斜与公转改变一年里的日照和昼长。",
+          "start": 0.0,
+          "end": 10.813378684807256,
+          "textStart": 0,
+          "textEnd": 44
+        },
+        {
+          "text": "长期平均下，低纬与高纬得到的太阳能不同；同一地点也有季节变化。这些差异提供全球环境的能量背景。",
+          "start": 11.013378684807256,
+          "end": 21.826757369614512,
+          "textStart": 44,
+          "textEnd": 91
+        },
+        {
+          "text": "接着加入大气和海洋。受热不均推动空气和海水运动，地球自转也会影响大尺度运动方向。风可以输送水汽，山地能改变空气抬升和降雨，海陆位置会改变当地冷热。",
+          "start": 21.996,
+          "end": 36.03695238095238,
+          "textStart": 91,
+          "textEnd": 164
+        },
+        {
+          "text": "相同纬度的两个地方，环境仍可能有明显差异。最后回到植物。叶片要得到合适的光，生长需要合适温度，根要获得可用水和适当的根区条件。",
+          "start": 36.18,
+          "end": 50.53442176870748,
+          "textStart": 164,
+          "textEnd": 227
+        },
+        {
+          "text": "把这些条件在一年中能否配合起来，才能解释生长季、生态环境和植物分布。下一步跟着水循环，看水怎样从海洋进入空气，再来到陆地。",
+          "start": 50.688,
+          "end": 65.04242176870748,
+          "textStart": 227,
+          "textEnd": 288
+        }
+      ],
+      "textHash": "1851460241f82d587e4a09beb98bcfa1504d50943b8902b7adbafb6847f1540b",
+      "provider": "MiniMax",
+      "model": "speech-2.8-hd",
+      "voiceId": "Chinese (Mandarin)_Gentleman",
+      "speed": 0.95,
+      "normalization": "basic"
+    }
+  ],
+  "recordingAudioSha256": {
+    "foundation-sun-earth": "c7d0817dcd1c53c1c32e410e518077af5e336c30f6b35196682e353c88655a14",
+    "foundation-rotation-day": "a3f4d65c74ea07a0cec6f241dd87f03479de2f9632382a1916d9790b541d712d",
+    "foundation-orbit-seasons": "ce34a53cd192548ebd3f7c387642ced4ad9dd718103423822e33b00cb15eb024",
+    "foundation-climate-bridge": "53c31cfd17666d845b28de13de881ed98f67df5274c89a12d6fdd51d4eed8b1f"
+  },
+  "verification": [
+    {
+      "id": "foundation-sun-earth",
+      "duration": 61.956,
+      "decodedDuration": 61.956,
+      "cues": 5,
+      "bytes": 993012
+    },
+    {
+      "id": "foundation-rotation-day",
+      "duration": 64.404,
+      "decodedDuration": 64.404,
+      "cues": 5,
+      "bytes": 1032180
+    },
+    {
+      "id": "foundation-orbit-seasons",
+      "duration": 68.184,
+      "decodedDuration": 68.184,
+      "cues": 6,
+      "bytes": 1092660
+    },
+    {
+      "id": "foundation-climate-bridge",
+      "duration": 65.196,
+      "decodedDuration": 65.196,
+      "cues": 5,
+      "bytes": 1044852
+    }
+  ],
+  "sources": [
+    {
+      "title": "NASA — What Is Earth?",
+      "url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-earth/",
+      "supports": "地轴、南北极、赤道、自转与昼夜；平均太阳日采用约24小时的教学表述。"
+    },
+    {
+      "title": "NASA — Reference Systems",
+      "url": "https://science.nasa.gov/learn/basics-of-space-flight/chapter2-1/",
+      "supports": "以24小时平均太阳时区分日常太阳日与恒星自转周期；一年内近似固定的轴向只作教学近似。"
+    },
+    {
+      "title": "US Naval Observatory — The Seasons and the Earth’s Orbit",
+      "url": "https://aa.usno.navy.mil/faq/seasons_orbit",
+      "supports": "地轴与公转平面法线约23.4度；一年内轴向近似固定，南北半球季节相反。"
+    },
+    {
+      "title": "NOAA/NWS — What Causes the Seasons?",
+      "url": "https://www.weather.gov/fsd/season",
+      "supports": "年内日照角度与昼长变化，六月与十二月的南北季节对照，以及分日附近直射位置。"
+    },
+    {
+      "title": "NASA — Climate and Earth’s Energy Budget",
+      "url": "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/",
+      "supports": "受光半球、日照角度、纬度与季节能量差异；能量参与蒸发、光合作用及海气过程。"
+    },
+    {
+      "title": "NOAA — Global Atmospheric Circulations",
+      "url": "https://www.noaa.gov/jetstream/global/global-atmospheric-circulations",
+      "supports": "差异受热、地球自转和海陆分布共同影响大气环流及热量、水汽输送。"
+    },
+    {
+      "title": "MiniMax — Synchronous Text to Speech",
+      "url": "https://platform.minimax.cn/docs/api-reference/speech-t2a-http",
+      "supports": "speech-2.8-hd 同步语音和服务方提供的句级时间戳。"
+    }
+  ],
+  "boundaries": [
+    "日地尺寸、距离与时间加速为教学简化，界面展示不表示实时天象或当地天气。",
+    "地轴倾角以公转轨道面的法线为参照；赤道以自转轴为参照。",
+    "字幕时间段来自MiniMax，句段内的场景位置沿共享文字时钟估算，不宣称逐词强制对齐。",
+    "日照的能量背景与当地气温、降水和植物分布分别解释。",
+    "本包新增四段录音，所有旧录音与原有地区资料保留原值。"
+  ]
+}

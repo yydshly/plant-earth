@@ -7,7 +7,39 @@ const row=(anchor,title,lookAt,explain,effect,phase='default',extra={})=>({ancho
 const point=(lon,lat,label)=>({lon,lat,label});
 const state=(key,value)=>({foundationState:{key,value}});
 const demonstration=(kind,phase)=>({demonstration:{kind,phase}});
+const solar=(mode,phase,extra={})=>({solar:Object.freeze({mode,phase,...extra})});
 const SCENES={
+  'foundation-sun-earth':[
+    row('','先找太阳和地球','沿平行光线，看太阳照向地球的方向。','太阳为地表加热和植物光合作用提供能量。大小与距离为教学缩放。','solar','source',solar('illumination','source')),
+    row('地球是球形','同一时刻，一半受光','观察受光面、夜面，以及它们之间的昼夜分界。','这里以球形地球和平行光说明日照几何，亮度不代表空气温度。','solar','day-night',solar('illumination','day-night')),
+    row('接着找贯穿南北极','地球绕这条轴转动','先找到北极、南极和穿过地心的地轴。','地轴是一条假想直线，连接地理南北极。','solar','axis',solar('axis','axis')),
+    row('经过地心、与地轴垂直','赤道怎样确定？','看垂直于地轴、经过地心的平面，与球面相交的圆。','这个圆就是赤道。换一个观察角度，赤道与地轴仍然垂直。','solar','equator',solar('axis','equator'))
+  ],
+  'foundation-rotation-day':[
+    row('','固定地点随地球一起转','认准地表标记，再看自西向东的自转方向。','自转围绕地轴进行。从北极上方看，方向为逆时针。','solar','direction',solar('rotation','direction')),
+    row('跟着标记看','标记从夜面进入亮面','在昼夜分界旁找到标记，观察日出附近的位置。','标记代表固定地面地点，转动观察视角不会改变它的地理位置。','solar','sunrise',solar('rotation','sunrise')),
+    row('继续经过白昼','同一地点经过白昼','看标记位于受光半球内，接着向日落的位置转动。','白天的受光角度会随当地太阳时变化。','solar','day',solar('rotation','day')),
+    row('再转向夜面','标记转入夜面','看标记从受光面跨过分界，进入夜晚。','日落之后，地面地点继续随地球自转。','solar','sunset',solar('rotation','sunset')),
+    row('地球继续自转','追踪一个完整昼夜循环','继续追踪同一个标记，看它经过夜晚后再次见到太阳。','运动按本幕的录音时间加速，一圈对应一天的教学过程。','solar','cycle',solar('rotation','cycle')),
+    row('但日照强弱','受光和气温要分开理解','看受光位置，同时记住地面、海洋和大气能够储热。','本图显示日照几何，不从亮面或夜面直接计算实际空气温度。','solar','day',solar('rotation','day'))
+  ],
+  'foundation-orbit-seasons':[
+    row('','把时间拉长到一年','看小轨道图中的地球绕太阳运行，同时保留中央大地球。','小图解释公转位置，中央地球用于看清受光、地轴和纬度。','solar','orbit',solar('seasons','orbit')),
+    row('把轨道所在的平面','先建立倾角的参照','看公转轨道平面和垂直于这个平面的参照线。','先找到参照平面和垂线，再比较地轴的方向。','solar','tilt',solar('seasons','tilt')),
+    row('地轴与这条垂直线','23.4°量在哪里？','对照地轴与公转平面垂线之间的夹角。','地轴相对轨道平面法线倾斜约23.4°，一年内近似保持空间指向。','solar','tilt-angle',solar('seasons','tilt')),
+    row('现在来到六月附近','六月，北半球偏向太阳','同时看北半球的受光方向和北纬30°的理论昼长。','北半球中纬度正午太阳较高、白昼较长；南半球同时进入冬季。','solar','june',solar('seasons','june')),
+    row('半年后来到十二月附近','十二月，南北交换冬夏','看太阳照射方向变化，地轴在轨道图中仍指向同一方向。','南半球中纬度白昼较长，北半球中纬度白昼较短。','solar','december',solar('seasons','december')),
+    row('再比较三月和九月附近','分日，直射位置靠近赤道','比较赤道附近的直射位置与南北半球的理论昼长。','三月和九月的分日附近，太阳直射赤道附近，南北半球昼夜时长较接近。','solar','equinox',solar('seasons','equinox')),
+    row('四季的主要原因','把一年变化连起来','跟着轨道位置，回看地轴方向、正午太阳高度和白昼长短。','轴倾配合公转，使同一地点一年中的日照角度和昼长变化。','solar','orbit-summary',solar('seasons','orbit'))
+  ],
+  'foundation-climate-bridge':[
+    row('','从日照看全球环境背景','先对照纬度、受光角度与一天的日照时段。','日照提供环境的能量背景，实际气候仍要结合当地资料。','solar','latitude',solar('climate','latitude')),
+    row('同一地点也有季节变化','同一地点也会随一年变化','对照北纬30°在一年中的理论昼长与正午太阳高度。','这里改变的是日照条件，尚未计算当地的实际温度或降雨。','solar','season',solar('climate','season')),
+    row('接着加入大气和海洋','空气和海洋输送能量与水汽','沿海洋向陆地的示意箭头，观察水汽输送。','受热不均推动大尺度运动，自转也影响运动方向；本图只示意输送。','wind','transport',{comparisonOnly:true,...demonstration('wind','transport')}),
+    row('山地能改变空气抬升','地形继续改变地区条件','沿迎风坡观察空气抬升，比较山地两侧。','海陆位置、地形和风共同影响当地环境；山形为原理示意。','terrain','uplift',{comparisonOnly:true,...demonstration('terrain','uplift')}),
+    row('最后回到植物','从全球条件落到叶片和根','观察地上部分与根区，把光、温度、水和根区条件联系起来。','植物的实际生长还取决于这些条件在一年中能否配合。','roots','conditions',{comparisonOnly:true}),
+    row('下一步跟着水循环','接着追踪水从哪里来','看水从海面进入空气，再来到陆地的示意。','下一课继续解释蒸发、上升冷却、云雨与植物利用水的过程。','evaporation','sea',{comparisonOnly:true,...demonstration('water-cycle','evaporation')})
+  ],
   'foundation-landsea':[
     row('','先把球当成地图','先分清陆地与海洋，再找中国。','地球可以转动；眼前的位置只是看地图的起点。','location','locate',{guideLesson:'landsea'}),
     row('中国所在的大区叫亚洲','中国在亚洲','看中国与亚洲的名称，再看周围海洋。','洲帮助认识大片陆地区域，海洋相连并隔开许多陆地。','location','continent',{guideLesson:'landsea'}),
@@ -27,7 +59,7 @@ const SCENES={
     row('斜着照','再看斜照','看光束铺开的面积变大。','相同能量分摊到更大面积，每小块地面分到的能量较少。','sunlight','slant',{guideLesson:'sunlight',...state('sunlight','slant')}),
     row('从一年平均看','把原理放回地球','用赤道与两极作为位置参照。','赤道附近一年平均通常获得较多太阳能；不是因为离太阳近很多。','sunlight','latitude',{guideLesson:'sunlight',guideGroups:['equator','axis','zones']}),
     row('图里是简化比较','原理图的边界','把光照示意与实际天气分开。','云、海洋和海拔也影响冷暖，不能从这束光算出今天气温。','compare','scope',{guideLesson:'sunlight'}),
-    row('地球自转造成昼夜','昼夜与季节是两件事','分清自转的昼夜，与倾斜地轴下的年内变化。','此处只示意原理，不把当前画面当成实时季节。','season','season',{guideLesson:'sunlight',guideGroups:['axis','equator']})
+    row('地球自转造成昼夜','回到已学的日地关系','用六月的受光示例，再次比较地轴、白昼与太阳高度。','自转造成昼夜；倾斜地轴配合公转，使日照条件随一年变化。','solar','season',{guideLesson:'sunlight',...solar('seasons','june')})
   ],
   'foundation-water-cycle':[
     row('','先看水怎样进入空气','看海面、河流和湿润地面，再沿向上箭头看蒸发。','液态水变成水汽进入空气。图中的移动符号用来追踪过程；水汽本身看不见。','evaporation','sea',{guideLesson:'water-cycle',...state('water-cycle','vapour'),...demonstration('water-cycle','evaporation')}),
@@ -157,6 +189,8 @@ function beatPositions(chapter,text){
   });
 }
 const LOCATION_LABELS={
+  'foundation-sun-earth':'日地关系 · 几何教学示意','foundation-rotation-day':'北纬30° · 昼夜教学地点',
+  'foundation-orbit-seasons':'北纬30° · 季节几何示意','foundation-climate-bridge':'全球环境形成 · 原理示意',
   'foundation-landsea':'中国 · 亚洲','foundation-equator':'赤道与南北半球','foundation-sunlight':'赤道附近 · 日照原理示意',
   'foundation-water-cycle':'婆罗洲附近 · 水循环示意','foundation-forest':'婆罗洲附近 · 森林层次示意','foundation-rainforest':'婆罗洲 · 东南亚',
   'foundation-check-pattern':'非洲 · 环境条件对照示意','learn-global':'全球概览 · 六个环境案例',

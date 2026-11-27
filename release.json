@@ -3,28 +3,28 @@
   "sourceCommit": null,
   "plantCount": 144,
   "regionCount": 89,
-  "audioCount": 445,
+  "audioCount": 449,
   "imageCount": 25,
   "assets": {
-    "app.js": "b6eda6b737618f2b173a8c7c8d8cf68627d48059b90cd1427115a4d0086163c8",
-    "data.js": "56c92dc42d1f6c120b7023029cc11364b0612db5b134703d6ad22fec24e8d7b0",
-    "styles.css": "7e5fd4b2877c67cd0532611198557bdfe050d4257f9ec09b4ae95030cc880fcd",
+    "app.js": "a7816865750549aedf6b0ab1a2bdbe4c09f1d3470b0cdcb76465e6bc5349f30c",
+    "data.js": "e9e883234b58617b6aeb08e2efe84bc2bcd0f49cbe57a2cb747963c2b82019e5",
+    "styles.css": "bace8be8ce7667f30c888b65828f6189b7108a0382016e13fb5b82ad139d9c4e",
     "startup.js": "a69bc4487b9e89cb4c2e54612423dd4ce9e103fe2adb76f06e51f345c648835e",
-    "about.html": "dcc0077e2bf307ae0fbf4368d2f78092f1a7462cbf2917fcd35179fe3cee41ec",
+    "about.html": "290cebb8c1312ef0b707069732ae2c567b892a7090c23f73c05d351a49c0c63e",
     "project-overview.css": "aaa355a25bb5d1abad84d35db0129a6a0cba52c2ffd11623dec4bbeaf5464b5a",
-    "assets/atlas-data.4f25a0ee8761b38e.bin": "4f25a0ee8761b38e5018d9b862dd3ab7c0a307bd64b1150bceeac999e4a8ec4e",
+    "assets/atlas-data.b691e88298052bd9.bin": "b691e88298052bd99b08d0407ee1ac99d1a5dc77243189e823b09bde39001b51",
     "assets/atlas-details.46985a5f54009e50.bin": "46985a5f54009e5096e2a29333186ab958e2bcd628555b8ba725c5fa4799a799"
   },
   "transport": {
     "format": "zstd boot / lossless object dictionary v1; gzip detail rows",
-    "file": "assets/atlas-data.4f25a0ee8761b38e.bin",
-    "bytes": 1272080,
-    "bootBytes": 782155,
-    "coreBytes": 641733,
+    "file": "assets/atlas-data.b691e88298052bd9.bin",
+    "bytes": 1276297,
+    "bootBytes": 795293,
+    "coreBytes": 646523,
     "detailBytes": 613536,
-    "canonicalBytes": 8950485,
+    "canonicalBytes": 8968577,
     "deepEqualityVerified": true,
-    "legacyFallback": "data.js?v=56c92dc42d1f"
+    "legacyFallback": "data.js?v=e9e883234b58"
   },
   "delivery": "One-response critical globe/course assets; large global statistical rows and botanical polygons load after first paint with an explicit pending state."
 }

@@ -44,6 +44,8 @@ body.is-guided-journey.is-learning:not(.is-guided-route-collapsed) .learn-header
 body.is-guided-journey:not(.is-guided-route-collapsed) .global-head-actions .course-directory-launch{display:none!important}
 body.is-learning #imm-player:has(#narration-scene-card[data-docked=true]) #imm-audio-status,body.is-learning #imm-player:has(#narration-scene-card[data-docked=true]) #imm-chapter-count{display:none}
 body.is-learning[data-learning-compact-header=true] .learn-collapsed .learn-header{left:auto;right:26px;width:auto;max-width:370px;justify-content:flex-end}
+body.is-learning .learn-step-menu[open]>#learn-step-links{box-sizing:border-box;max-width:calc(100vw - 24px)}
+body.is-learning[data-learning-compact-header=true] .learn-collapsed .learn-step-menu[open]>#learn-step-links{left:auto;right:0}
 body.is-learning .learning-journey:not(.learn-collapsed) .learn-panel-heading{display:flex;flex-wrap:wrap;gap:8px}
 body.is-learning .learning-journey:not(.learn-collapsed) .learn-panel-heading>div{flex:1 1 150px}
 @media(max-width:760px){body.is-learning .learn-collapsed .learn-panel-heading{gap:7px!important}body.is-learning .learn-collapsed .learn-panel-heading>div{order:0;flex:1 1 calc(100% - 90px)!important}body.is-learning .learn-collapsed #learn-collapse{order:1}body.is-learning .learn-collapsed .learning-view-switch{order:2}body.is-learning .learn-collapsed .learning-globe-actions{order:3;margin-left:auto}}

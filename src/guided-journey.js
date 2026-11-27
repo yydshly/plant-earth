@@ -72,7 +72,7 @@ export function createGuidedJourney({container=document.body,onNavigate,onExplor
   }
   function homeContent(){
     const state=model.getState(),stage=stageFor(state.stage);
-    const panel=makePanel('植物地球 · 从整体环境到具体植物','先看懂地球环境，再认识植物','从没有地理基础开始，先认识整个地球的海陆、纬度、阳光和水循环，再走进不同生态环境，观察植物怎样生活，最后回到真实地区核对依据。');
+    const panel=makePanel('植物地球 · 从整体环境到具体植物','先看懂地球环境，再认识植物','从太阳和地球开始，跟着演示认识赤道、昼夜与四季，再把日照接到气候、水循环和生态环境，逐层观察植物，最后回到真实地区核对依据。');
     const scope=createProjectSummary(globalThis.ATLAS_DATA),project=element('div',null,'guided-project-summary'),projectLink=element('a','项目总览与后续计划 →');projectLink.href='about.html';project.append(element('span',`${scope.entries}个代表条目 · ${scope.regions}个地区 · 公开试用版`),projectLink);panel.append(project);
     const startButton=button('',()=>{start();onStartVoice?.();},'guided-environment-start guided-primary');
     startButton.append(

@@ -1,6 +1,9 @@
+import {FOUNDATION_STEPS} from './foundation-content.js';
+import {FOUNDATION_PROGRESS_VERSION,normalizeFoundationLocation} from './foundation-progress.js';
+
 // This cursor records where someone browsed. It is not an assessment of learning.
 export const GUIDED_STAGES=Object.freeze([
-  Object.freeze({id:'foundation',title:'地球基础',goal:'从海陆和纬度认识地球，再看阳光与水循环。',short:'认识整体环境'}),
+  Object.freeze({id:'foundation',title:'地球基础',goal:'从太阳与地球开始，理解赤道、昼夜、四季和水循环。',short:'认识整体环境'}),
   Object.freeze({id:'environments',title:'生态环境',goal:'走进雨林、草原等环境，观察水热与生长条件。',short:'比较不同环境'}),
   Object.freeze({id:'classes',title:'植物课程',goal:'联系所处环境，辨认植物的形态、类群与用途。',short:'观察具体植物'}),
   Object.freeze({id:'map',title:'真实地图',goal:'回到国家与地区，核对分布记录和资料依据。',short:'核对真实地区'}),
@@ -15,7 +18,7 @@ const safeKey=key=>/^[A-Za-z][\w-]{0,39}$/.test(key)&&!['constructor','prototype
 // "From zero" starts a new route cursor, not a new learner history. Keep
 // assessment answers, course records and audio preferences outside this model.
 const startLocations={
-  foundation:{foundationIndex:0},
+  foundation:normalizeFoundationLocation({foundationIndex:0},FOUNDATION_STEPS),
   environments:{index:0,view:'environment',selectedPlantId:'',bridge:false},
   classes:{courseScope:'agriculture',view:'home',pathId:null,classId:null,step:0,cropId:'rice'},
   map:{cropId:'rice',mode:'production',metric:'production',selected:null,fullMap:false,tourIndex:-1,caseRegionId:null},
@@ -37,23 +40,25 @@ export function sanitizeGuidedLocation(value){
 }
 
 export function createGuidedJourneyState(saved={}){
-  const source=record(saved)&&(saved.version===undefined||saved.version===1)?saved:{};
+  const source=record(saved)&&(saved.version===undefined||saved.version===1||saved.version===FOUNDATION_PROGRESS_VERSION)?saved:{};
+  const readLocation=(stage,value)=>stage==='foundation'?normalizeFoundationLocation(sanitizeGuidedLocation(value),FOUNDATION_STEPS,{legacy:source.version!==FOUNDATION_PROGRESS_VERSION}):sanitizeGuidedLocation(value);
   const locations={};
   for(const id of stageIds){
-    if(record(source.locations)&&Object.hasOwn(source.locations,id))locations[id]=sanitizeGuidedLocation(source.locations[id]);
+    if(record(source.locations)&&Object.hasOwn(source.locations,id))locations[id]=readLocation(id,source.locations[id]);
   }
   let resume=record(source.resume)&&stageIds.has(source.resume.stage)?{
-    stage:source.resume.stage,location:sanitizeGuidedLocation(source.resume.location??locations[source.resume.stage])
+    stage:source.resume.stage,location:readLocation(source.resume.stage,source.resume.location??locations[source.resume.stage])
   }:null;
   if(resume)locations[resume.stage]=clone(resume.location);
   const visited=new Set((Array.isArray(source.visited)?source.visited:[]).filter(id=>stageIds.has(id)));
   if(resume)visited.add(resume.stage);
   let active=false,collapsed=source.collapsed===true;
-  function snapshot(){return clone({version:1,resume,locations,visited:[...visited],collapsed});}
+  function snapshot(){return clone({version:FOUNDATION_PROGRESS_VERSION,resume,locations,visited:[...visited],collapsed});}
   function getState(){return {...snapshot(),active,hasResume:!!resume,stage:resume?.stage||'foundation',location:clone(resume?.location||{})};}
   function navigate(stage,location){
     if(!stageIds.has(stage))return null;
-    const nextLocation=location===undefined?clone(locations[stage]||{}):sanitizeGuidedLocation(location);
+    const rawLocation=location===undefined?clone(locations[stage]||{}):sanitizeGuidedLocation(location);
+    const nextLocation=stage==='foundation'?normalizeFoundationLocation(rawLocation,FOUNDATION_STEPS):rawLocation;
     resume={stage,location:nextLocation};locations[stage]=clone(nextLocation);visited.add(stage);active=true;
     return clone(resume);
   }

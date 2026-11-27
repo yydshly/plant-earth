@@ -2,6 +2,7 @@ import {CROP_CLASSES} from './crop-class-content.js';
 import {BIODIVERSITY_COURSES} from './biodiversity-content.js';
 import {FOUNDATION_STEPS} from './foundation-content.js';
 import {LEARNING_STOPS} from './learning-content.js';
+import {normalizeFoundationLocation} from './foundation-progress.js';
 
 // These summaries reuse the published course text. They are viewing aids,
 // not new recordings, occurrence records or an assessment of understanding.
@@ -47,13 +48,23 @@ export function mapTeachingFocus({plant,profile,mode,year,metric,selectedName,se
 
 export function narrationTeachingFocus(scene){
   if(!scene?.explain)return null;
-  const chapter=scene.id.replace(/-scene-\d+$/,''),foundation=FOUNDATION_STEPS.findIndex(s=>'foundation-'+s.id===chapter),environment=LEARNING_STOPS.findIndex(s=>'learn-'+s.id===chapter);
-  const target=foundation>=0?{stage:'foundation',location:{foundationIndex:foundation}}:environment>=0?{stage:'environments',location:{index:environment,view:'environment'}}:null;
-  return {key:'narration:'+chapter,title:scene.title,question:scene.title,conclusion:scene.explain,clue:scene.lookAt,sources:[],target};
+  const chapter=scene.id.replace(/-scene-\d+(?:-clip)?$/,''),foundation=FOUNDATION_STEPS.findIndex(s=>'foundation-'+s.id===chapter),environment=LEARNING_STOPS.findIndex(s=>'learn-'+s.id===chapter);
+  const target=foundation>=0?{stage:'foundation',location:{foundationIndex:foundation,foundationStepId:FOUNDATION_STEPS[foundation].id,foundationVersion:2}}:environment>=0?{stage:'environments',location:{index:environment,view:'environment'}}:null;
+  return {key:'narration:'+chapter,title:scene.title,question:scene.title,conclusion:scene.explain,clue:scene.lookAt,sources:sources(foundation>=0?FOUNDATION_STEPS[foundation].sourceLinks:[]),target};
 }
 
 export function readOpenedTopics(){
-  try{const list=JSON.parse(localStorage.getItem(STORAGE)||'[]');return Array.isArray(list)?list.filter(v=>v&&typeof v.key==='string'&&typeof v.title==='string'&&typeof v.question==='string'&&typeof v.conclusion==='string').slice(0,8):[];}catch{return [];}
+  try{
+    const list=JSON.parse(localStorage.getItem(STORAGE)||'[]');
+    if(!Array.isArray(list))return [];
+    return list.filter(v=>v&&typeof v.key==='string'&&typeof v.title==='string'&&typeof v.question==='string'&&typeof v.conclusion==='string').slice(0,8).map(topic=>{
+      const topicKey=topic.key.replace(/-scene-\d+(?:-clip)?$/,'');
+      const step=FOUNDATION_STEPS.find(item=>topicKey==='narration:foundation-'+item.id);
+      if(topic.target?.stage!=='foundation'&&!step)return topic;
+      const location=step?{...topic.target?.location,foundationStepId:step.id}:topic.target.location;
+      return {...topic,target:{...topic.target,stage:'foundation',location:normalizeFoundationLocation(location,FOUNDATION_STEPS,{legacy:true})}};
+    });
+  }catch{return [];}
 }
 export function rememberTeachingFocus(focus){
   if(!focus?.key||!focus.conclusion)return;
