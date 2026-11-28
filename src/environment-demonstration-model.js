@@ -1,4 +1,6 @@
 const SOURCES={ocean:{title:'NOAA · 相连的全球海洋',url:'https://oceanservice.noaa.gov/facts/howmanyoceans.html'},water:{title:'NOAA · 水循环',url:'https://www.noaa.gov/education/resource-collections/freshwater/water-cycle'},terrain:{title:'NOAA · 迎风与背风',url:'https://oceanservice.noaa.gov/facts/windward-leeward.html'},wind:{title:'新加坡气象局 · 风与季风',url:'https://www.weather.gov.sg/learn_winds/'}};
+import {resolveEnvironmentProcess} from './environment-process-model.js';
+const ROOT_SOURCE={title:'FAO · 土壤孔隙、持水与根区条件',url:'https://www.fao.org/soils-portal/soil-survey/soil-properties/physical-properties/en/'};
 const DEFINITIONS={
   ocean:{title:'先看海洋：它与陆地有什么联系？',steps:[['sea','海洋储水'],['vapour','水分蒸发'],['land','水汽可到陆地']],source:'ocean'},
   'water-cycle':{title:'水怎样从海洋来到陆地，再回去？',steps:[['vapour','蒸发与蒸腾'],['cloud','上升冷却'],['rain','云滴长大降雨'],['return','径流返回']],source:'water'},
@@ -7,6 +9,21 @@ const DEFINITIONS={
 };
 export function resolveEnvironmentDemonstration(scene){
   if(!scene)return null;
+  const process=resolveEnvironmentProcess(scene);
+  if(process){
+    const root=['roots','water'].includes(process.kind)||process.phase==='transpiration';
+    const steps=root?[
+      ['infiltration','水进入根区'],['storage','孔隙保留水和空气'],['uptake','根吸水并向上输送'],['limits','供水与生境有条件']
+    ]:process.kind==='terrain'?[
+      ['uplift','迎风抬升'],['cooling','上升冷却'],['cloud','条件合适可凝结'],['contrast','背风可能较干']
+    ]:process.kind==='wind'?[
+      ['source','水汽来源'],['transport','随空气输送'],['change','方向随条件改变']
+    ]:[['vapour','蒸发与蒸腾'],['cloud','冷却与凝结'],['rain','云滴长大后降水'],['return','径流与根区补给']];
+    const activeStep=root?process.phase==='infiltration'?0:['drought','waterlogging','habitat','shallow-water','seasonal-supply'].includes(process.phase)?3:process.phase==='root-conditions'?1:2:
+      process.kind==='terrain'?process.phase==='descent'?3:process.phase==='cooling'?1:process.layers.cloud?2:0:
+      process.kind==='wind'?process.phase==='seasonal'?2:1:process.phase==='return'?3:process.layers.rain||process.phase==='cloud-growth'?2:process.layers.cloud||['rising-air','cooling','uplift'].includes(process.phase)?1:0;
+    return {kind:root?'root-water':process.kind,phase:process.phase,title:process.title,diagramTitle:process.title,steps:steps.map(([id,label])=>({id,label})),activeStep,summary:process.why,scopeNote:process.scopeNote,sourceLinks:root?[ROOT_SOURCE,SOURCES.water]:[SOURCES.water,...process.kind==='terrain'?[SOURCES.terrain]:process.kind==='wind'?[SOURCES.wind]:[]],focus:scene.focus?{...scene.focus}:null,process};
+  }
   const effect=scene.effect,descriptor=scene.demonstration;
   const kind=descriptor?.kind||(['ocean','wind','terrain'].includes(effect)?effect:['evaporation','cloud','rain'].includes(effect)?'water-cycle':null);
   const definition=DEFINITIONS[kind];if(!definition)return null;

@@ -12,7 +12,7 @@ const root=new URL('../',import.meta.url);
 const source=await readFile(new URL('data.js',root),'utf8');
 const data=JSON.parse(source.replace(/^window\.ATLAS_DATA=/,'').replace(/;\s*$/,''));
 const spec=JSON.parse(await readFile(new URL('site-files.json',root),'utf8'));
-const expectedScenes={'sun-earth':10,'rotation-day':6,'orbit-seasons':7,'climate-bridge':6};
+const expectedScenes={'sun-earth':10,'rotation-day':6,'orbit-seasons':7,'climate-bridge':8};
 let sceneChecks=0,cueChecks=0;
 
 for(const step of SOLAR_FOUNDATION_STEPS){

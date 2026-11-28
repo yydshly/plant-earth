@@ -8,6 +8,7 @@ const point=(lon,lat,label)=>({lon,lat,label});
 const state=(key,value)=>({foundationState:{key,value}});
 const demonstration=(kind,phase)=>({demonstration:{kind,phase}});
 const solar=(mode,phase,extra={})=>({solar:Object.freeze({mode,phase,...extra})});
+const environmentProcess=(kind,phase)=>({process:Object.freeze({kind,phase})});
 const SCENES={
   'foundation-sun-earth':[
     row('','先找太阳，再找地球','先找发光的太阳，再看被照亮的地球。','画面使用教学缩放；太阳不是贴在地球附近的一个小天体。','solar','source',solar('illumination','source')),
@@ -41,9 +42,11 @@ const SCENES={
   'foundation-climate-bridge':[
     row('','从日照看全球环境背景','先对照纬度、受光角度与一天的日照时段。','日照提供环境的能量背景，实际气候仍要结合当地资料。','solar','latitude',solar('climate','latitude')),
     row('同一地点也有季节变化','同一地点也会随一年变化','对照北纬30°在一年中的理论昼长与正午太阳高度。','这里改变的是日照条件，尚未计算当地的实际温度或降雨。','solar','season',solar('climate','season')),
-    row('接着加入大气和海洋','空气和海洋输送能量与水汽','沿海洋向陆地的示意箭头，观察水汽输送。','受热不均推动大尺度运动，自转也影响运动方向；本图只示意输送。','wind','transport',{comparisonOnly:true,...demonstration('wind','transport')}),
+    row('接着加入大气和海洋','空气和海洋也在运动','先看海洋和陆地之间的空气路径。','受热不均推动大尺度运动，自转也影响运动方向；本图只示意输送，不复原全球环流。','wind','transport',{comparisonOnly:true,...demonstration('wind','transport'),...environmentProcess('wind','transport')}),
+    row('风可以输送水汽','跟着风，把水汽送向陆地','沿箭头所指方向追踪水汽符号。','箭头表示空气去向，不是当地实测风向；有水汽还需要合适过程才能降雨。','wind','transport',{comparisonOnly:true,...demonstration('wind','transport'),...environmentProcess('wind','transport')}),
     row('山地能改变空气抬升','地形继续改变地区条件','沿迎风坡观察空气抬升，比较山地两侧。','海陆位置、地形和风共同影响当地环境；山形为原理示意。','terrain','uplift',{comparisonOnly:true,...demonstration('terrain','uplift')}),
     row('最后回到植物','从全球条件落到叶片和根','观察地上部分与根区，把光、温度、水和根区条件联系起来。','植物的实际生长还取决于这些条件在一年中能否配合。','roots','conditions',{comparisonOnly:true}),
+    row('根要获得可用水','把水的去向接到根区','从土壤孔隙中的水，追踪到根和茎。','根区要有可用水，也要具备适合根系的其他条件；蓝色符号不表示地下实测水量。','roots','uptake',{comparisonOnly:true,...environmentProcess('roots','uptake')}),
     row('下一步跟着水循环','接着追踪水从哪里来','看水从海面进入空气，再来到陆地的示意。','下一课继续解释蒸发、上升冷却、云雨与植物利用水的过程。','evaporation','sea',{comparisonOnly:true,...demonstration('water-cycle','evaporation')})
   ],
   'foundation-landsea':[
@@ -74,26 +77,34 @@ const SCENES={
   'foundation-water-cycle':[
     row('','先看水怎样进入空气','看海面、河流和湿润地面，再沿向上箭头看蒸发。','液态水变成水汽进入空气。图中的移动符号用来追踪过程；水汽本身看不见。','evaporation','sea',{guideLesson:'water-cycle',...state('water-cycle','vapour'),...demonstration('water-cycle','evaporation')}),
     row('植物也会把吸收的一部分水','植物也把水送回空气','看根从地面吸水，再看叶片旁向上的箭头。','植物吸收的一部分水，经叶片蒸腾回到空气；海洋并不是唯一的水汽来源。','evaporation','transpiration',{guideLesson:'water-cycle',...state('water-cycle','vapour'),...demonstration('water-cycle','evaporation')}),
-    row('当含有水汽的空气上升','湿空气上升、冷却','沿向上箭头看空气冷却，再看小云滴。','含水汽的空气上升、膨胀、冷却后，一部分水汽才可能凝结。','cloud','condense',{guideLesson:'water-cycle',...state('water-cycle','cloud'),...demonstration('water-cycle','cloud')}),
-    row('云里的水滴或冰粒继续长大','云滴长大才可能下雨','看云里的小滴长大，再看落雨方向。','有云不一定下雨；这是简化降雨过程，不是天气预报。','rain','fall',{guideLesson:'water-cycle',...state('water-cycle','rain'),...demonstration('water-cycle','rain')}),
-    row('所以不能只说热了就会下雨','把必要条件接起来','依次找水汽来源、上升冷却和返回地面的水。','热量不是充分条件；降雨还需要合适的水汽与空气过程。','compare','conditions',{guideLesson:'water-cycle',...demonstration('water-cycle','cycle')}),
-    row('水落回地面','水回到地面，继续循环','沿降雨向下看，再沿地面水流和植物吸水的箭头观察。','水可以流动、渗入地面、被植物利用，也可以再次蒸发。示意线没有按真实距离或流量绘制。','water','cycle',{guideLesson:'water-cycle',...demonstration('water-cycle','cycle')})
+    row('当含有水汽的空气上升','先看含水汽的空气上升','沿空气向上的路径看，暂时不出现雨滴。','上升只是过程的一步；这里没有把空气上升一律画成山地作用。','cloud','uplift',{guideLesson:'water-cycle',...state('water-cycle','cloud'),...demonstration('water-cycle','cloud'),...environmentProcess('water-cycle','rising-air')}),
+    row('它会膨胀并冷却','再看上升中的膨胀与冷却','继续沿上升路径，看空气团膨胀、冷却的示意。','冷却与凝结需要分别观察；上升并不保证立刻有云雨。','cloud','cooling',{guideLesson:'water-cycle',...state('water-cycle','cloud'),...demonstration('water-cycle','cloud'),...environmentProcess('water-cycle','cooling')}),
+    row('冷却到合适条件','满足条件，一部分水汽凝结','看高处逐渐形成的小云滴。','水汽本身看不见；小云滴是凝结后的液态水，二者不能混为一谈。','cloud','condense',{guideLesson:'water-cycle',...state('water-cycle','cloud'),...demonstration('water-cycle','cloud'),...environmentProcess('water-cycle','condensation')}),
+    row('云里的水滴或冰粒继续长大','先让云里的粒子长大','看云中小滴或冰粒增大，暂时不落雨。','有云不一定下雨；粒子还要继续长大。','rain','growth',{guideLesson:'water-cycle',...state('water-cycle','cloud'),...demonstration('water-cycle','cloud'),...environmentProcess('water-cycle','cloud-growth')}),
+    row('才可能落成雨','粒子长大后，才可能降雨','沿向下的雨线，看水返回地面。','这是有条件的降水过程示意，不是当地天气预报。','rain','fall',{guideLesson:'water-cycle',...state('water-cycle','rain'),...demonstration('water-cycle','rain'),...environmentProcess('water-cycle','rainfall')}),
+    row('所以不能只说热了就会下雨','把必要条件接起来','依次找水汽来源和上升冷却，停下自动落雨。','热量不是充分条件；降雨还需要合适的水汽与空气过程。','compare','conditions',{guideLesson:'water-cycle',...demonstration('water-cycle','cycle'),...environmentProcess('water-cycle','conditions')}),
+    row('水落回地面','水落地后，有不止一种去向','先沿地表流动看，再看进入根区的分支。','一部分水沿地表流动，一部分进入土壤；不能把所有雨水都画成根系吸收。','water','cycle',{guideLesson:'water-cycle',...demonstration('water-cycle','cycle'),...environmentProcess('water-cycle','return')}),
+    row('被植物利用','把水的路径接到根和茎','追踪根旁的可用水进入根部，返回植物。','根区供水是水循环中的一条路径，仍受当地土壤与生长条件限制。','roots','uptake',{guideLesson:'water-cycle',...environmentProcess('roots','uptake')})
   ],
   'foundation-forest':[
     row('','把时间拉长','看温暖条件与可用水长期配合。','讨论多年常见条件，即气候；不是下一次降雨预报。','forest','water-heat',{guideLesson:'forest',comparisonOnly:true,...state('forest','wet')}),
-    row('树木用光制造','树木生长还需要什么','看光、水、养分与根区这几条线索。','森林生长原理示意，不能只从一种条件推出森林。','roots','root-zone',{guideLesson:'forest',comparisonOnly:true}),
+    row('也需要水、养分','树木生长还需要合适的根区','从根区水分与孔隙，看树木生长的供给条件。','森林生长原理示意，不能只从一种条件推出森林。','roots','root-zone',{guideLesson:'forest',comparisonOnly:true,...environmentProcess('roots','root-conditions')}),
     row('树长高后','先看上方树冠','看树木上方枝叶组成的树冠。','树冠先接触阳光，并挡住一部分照向下方的光；这是结构示意，不是该点群落调查。','canopy','canopy',{guideLesson:'forest',comparisonOnly:true,...state('forest-layer','canopy')}),
     row('下面的林下','再看下方林下','把注意力移到树冠下面。','同一片森林内，林下收到的光与上方不同；此处是层次示意。','understory','understory',{guideLesson:'forest',comparisonOnly:true,...state('forest-layer','understory')}),
-    row('树木改变光照和湿度','森林也会改变环境','看植物与光、水之间的双向联系。','植物释放水分，改变光照与湿度；生物和环境相互影响。过程为示意。','forest','feedback',{guideLesson:'forest',comparisonOnly:true})
+    row('树木改变光照和湿度','森林也会改变环境','看植物与光、水之间的双向联系。','植物释放水分，改变光照与湿度；生物和环境相互影响。过程为示意。','forest','feedback',{guideLesson:'forest',comparisonOnly:true}),
+    row('植物又把水送回空气','从叶片追踪水返回空气','沿叶片向上的符号看蒸腾。','植物把吸收的一部分水返回空气，水汽符号并非真实可见水滴。','evaporation','transpiration',{guideLesson:'forest',comparisonOnly:true,...environmentProcess('water-cycle','transpiration')})
   ],
   'foundation-rainforest':[
     row('','先找到婆罗洲','亚洲 → 东南亚 → 靠近赤道的大岛。','先建立位置，地名本身还不能解释森林。','location','locate',{guideLesson:'rainforest',guideGroups:['equator','tropics']}),
     row('这里的许多地方','先认岛屿周围的海洋','看婆罗洲四周的海面，再回到赤道附近的位置。','海洋是重要水汽来源。这里先认识海陆关系，不能仅凭岛屿旁边有海就断定一定多雨。','ocean','coast',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('ocean','coast')}),
     row('较充足的太阳能帮助加热和蒸发','海面的水进入空气','沿海面向上箭头看蒸发，再看含水汽的空气。','太阳能帮助加热与蒸发；水汽本身看不见，移动符号只是帮助追踪水分。','evaporation','sea',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('water-cycle','evaporation')}),
-    row('含水汽的空气上升冷却','把蒸发接到云雨','看上升、冷却和云雨的过程箭头。','太阳能帮助加热与蒸发；含水汽的空气还要经历适当过程才能形成云雨。','cloud','condense',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('water-cycle','cloud')}),
+    row('含水汽的空气上升冷却','把蒸发接到上升冷却','先沿空气向上的路径观察，不立即落雨。','含水汽的空气还要经历适当过程才能形成云雨。','cloud','cooling',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('water-cycle','cloud'),...environmentProcess('water-cycle','cooling')}),
+    row('形成云雨','条件合适，形成云并可能降水','回看云中的粒子和向下的降水路径。','这里复习此前已讲的凝结与降水过程，不把一次降雨等同于森林形成。','rain','fall',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('water-cycle','rain'),...environmentProcess('water-cycle','rainfall')}),
     row('水和热在较长时间里配合','水热长期配合，树木生长','观察暖湿森林层次的示意。','森林形成需要时间，不能把一次下雨等同于一片雨林；造景仅说明层次，不是该点真实群落。','forest','water-heat',{guideLesson:'rainforest',comparisonOnly:true,...state('rainforest','wet')}),
     row('风向、季风、山地和海洋','风把水汽带向哪里？','沿箭头看空气移动；留意季节变化可能改变输送方向。','风能携带水汽，季风会随季节变化。图中箭头只示意输送过程，不是婆罗洲当前风向或风速实测。','wind','seasonal',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('wind','seasonal')}),
-    row('土地利用也会改变森林','同样的位置，还要看人类活动','保留海洋、风与山地的关系，再考虑土地如何使用。','靠近赤道不保证有雨林。山地可能改变抬升与降雨，土地利用也会改变森林；此图不是完整植被分布图。','terrain','limits',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('terrain','limits')})
+    row('还会改变各地的降雨','把山地与来风放回地区条件','看山形和空气来向的参照，不把它当当地地形复原。','地形与海陆会影响降雨；仅看纬度不能推出每处都有雨林。','terrain','limits',{guideLesson:'rainforest',comparisonOnly:true,...demonstration('terrain','limits'),...environmentProcess('terrain','terrain-context')}),
+    row('土地利用也会改变森林','同样的位置，还要看人类活动','保留地理位置，再考虑土地如何使用。','此图不是完整植被分布图；土地利用的影响不能用一次风雨替代。','compare','management',{guideLesson:'rainforest',comparisonOnly:true}),
+    row('靠近赤道','赤道位置不等于雨林范围','回到婆罗洲与赤道的位置参照。','靠近赤道，不等于每处都有雨林；仍要核对长期水热与其他条件。','location','scope',{guideLesson:'rainforest',focus:point(114,2,'婆罗洲 · 雨林地区参照')})
   ],
   'foundation-check-pattern':[
     row('','先比较相似，再找差别','两处都温暖，植物景观仍可能不同。','这里只比较条件，不把地球颜色当作实测森林边界。','compare','water',{guideLesson:'check-pattern'}),
@@ -101,7 +112,8 @@ const SCENES={
     row('山地会让空气被迫抬升','空气遇到山地，会沿坡上升','先找来风方向，再沿山坡向上的箭头观察空气。','含水汽的空气被迫抬升时会膨胀、冷却；冷却到合适条件后，才可能凝结成云并降雨。山形与高度为原理示意。','terrain','uplift',{guideLesson:'check-pattern',comparisonOnly:true,...demonstration('terrain','uplift')}),
     row('也能改变不同方向的降雨','同一座山，两侧可能有差别','对照迎风侧的上升与背风侧的下降，不要把两侧当作东西方向。','迎风侧可能较多雨；越山下降的空气可增温、变干，使背风侧较干。差异取决于水汽、风向与大气条件，不是每座山都必然如此。','terrain','contrast',{guideLesson:'check-pattern',comparisonOnly:true,...demonstration('terrain','contrast')}),
     row('海洋和风向会影响水汽输送','海洋有水，还要看风往哪里吹','把海洋水汽来源与向陆地移动的空气连起来看。','箭头只表示示意空气的去向；不是地球此刻的风场。水汽输送、山地抬升与少雨季节需要组合判断。','wind','transport',{guideLesson:'check-pattern',comparisonOnly:true,...demonstration('wind','transport')}),
-    row('灌溉、采伐与种植','人类也会改变景观','区分自然供水与管理带来的变化。','灌溉、采伐、种植是不同影响，不能把眼前景观全部归因于气候。','water','management',{guideLesson:'check-pattern'}),
+    row('灌溉、采伐与种植','先看人为供水的影响','沿外来供水路径，看水如何补给根区。','这里只取灌溉作为供水机制示例；不能把所有人类影响都解释成增加供水。','water','management',{guideLesson:'check-pattern',comparisonOnly:true,...environmentProcess('water','irrigation')}),
+    row('采伐与种植','土地利用也会改变景观','停下水流动画，再看土地利用这条线索。','采伐、种植与灌溉是不同影响；不能把眼前景观全部归因于气候。','compare','management',{guideLesson:'check-pattern',comparisonOnly:true}),
     row('带着这套问题','带着问题进入植物世界','接下来观察叶、茎、根与具体环境。','先问位置，再问阳光、水和季节，最后看地形与人类活动。','plant','identify',{guideLesson:'check-pattern'})
   ],
   'learn-global':[
@@ -125,6 +137,8 @@ const SCENES={
     row('暖热地区如果雨水集中在雨季','雨季与干季交替','看一年中水分供应有多有少。','季节节律示意；草树比例还受火、取食、土壤和土地利用影响。','season','rain-dry',{guideLesson:'savanna',chainIndex:0}),
     row('非洲猴面包树有粗大的储水组织','看储水与干季落叶','观察粗大树干与落叶的作用示意。','旁白已说明储水、落叶减少消耗；不是所有树干粗大的植物都有同样原因。','plant','mechanism',{guideLesson:'savanna',plantId:'baobab',focus:point(30,-22.5,'南非林波波省 · 猴面包树原生地区示例'),chainIndex:1}),
     row('但耐旱不等于不需要水','耐旱也有边界','把成年树与幼苗、雨季供水分开。','幼苗仍需雨季，霜冻和长期湿涝也会限制它。','water','limits',{guideLesson:'savanna',chainIndex:2}),
+    row('幼苗仍要抓住雨季','幼苗还要利用雨季供水','看水补给根区后，根才能吸收。','耐旱的植物也有需要水的生长阶段；这里不是幼苗实际吸水速率。','roots','uptake',{guideLesson:'savanna',chainIndex:2,...environmentProcess('roots','uptake')}),
+    row('长期湿涝也会限制它','长期积水也可能成为限制','看水占据根区孔隙，和正常供水比较。','本例猴面包树不耐长期湿涝；不是说所有湿地植物都必须排干。','water','waterlogging',{guideLesson:'savanna',chainIndex:2,...environmentProcess('water','waterlogging')}),
     row('高粱和珍珠粟','把自然疏林与旱地农业分开','比较播种时机和有效供水。','作物帮助理解季节缺水，不是天然草原的完整组成。','compare','management',{guideLesson:'savanna',chainIndex:2}),
     row('地图只是猴面包树原生地区','定位不是范围','看代表位置，停止把它扩大成整片区域。','不能据一个点推出草原或农田边界。','location','scope',{guideLesson:'savanna',focus:point(30,-22.5,'南非林波波省 · 猴面包树原生地区示例'),chainIndex:2})
   ],
@@ -132,6 +146,7 @@ const SCENES={
     row('','荒漠先看缺水','看北美索诺兰沙漠案例。','荒漠首先意味着长期水分紧缺，并不都炎热。','water','scarce',{guideLesson:'desert',chainIndex:0}),
     row('巨人柱的绿色茎','看绿色茎与纵肋','观察茎的储水结构和伸缩示意。','旁白说明绿色茎能储水、光合；纵肋随水量变化。','plant','mechanism',{guideLesson:'desert',plantId:'saguaro',focus:point(-111,32.4,'美国亚利桑那索诺兰沙漠 · 巨人柱原生地区示例'),chainIndex:1}),
     row('浅而广的根系接收降雨','水来了怎样接住','看浅而广的根区，并留意幼苗的庇护。','根系与幼苗阶段要一起看；模型不表示真实根系尺度。','roots','uptake',{guideLesson:'desert',chainIndex:2}),
+    row('幼苗常借助灌木或岩石遮护','幼苗阶段还要看庇护','把注意力转到幼苗周围的遮护条件。','这里是庇护机制示意，不把根系吸水当作幼苗的全部条件。','understory','shelter',{guideLesson:'desert',chainIndex:2,comparisonOnly:true}),
     row('美洲龙舌兰则用肉质叶储水','另一种储水方式','转到龙舌兰自己的墨西哥代表地区，比较肉质叶与储水茎。','位置沿用本图鉴有据地区资料；不是把龙舌兰放在巨人柱点。','plant','identify',{guideLesson:'desert',plantId:'agave',focus:point(-102,23,'墨西哥 · 美洲龙舌兰原生地区示例'),chainIndex:1}),
     row('沙漠里的椰枣果园','果园的水从哪里来','看地下水或灌溉供水的示意。','不把椰枣放在巨人柱或龙舌兰的点；此处只比较供水机制。','water','management',{guideLesson:'desert',comparisonOnly:true,chainIndex:2}),
     row('地图定位的是巨人柱','一个原生地区，不是所有荒漠','回看索诺兰代表位置。','不能把所有荒漠都当成巨人柱的原生范围。','location','scope',{guideLesson:'desert',focus:point(-111,32.4,'美国亚利桑那索诺兰沙漠 · 巨人柱原生地区示例'),chainIndex:2})
@@ -140,6 +155,7 @@ const SCENES={
     row('','先找到英国低地林地','看中纬度案例位置。','这里用英国夏栎的原生地区举例，不表示整个温带只有这种森林。','location','locate',{guideLesson:'temperate',chainIndex:0}),
     row('许多中纬度地区冷暖季节明显','生长要放在合适的季节','比较暖季生长与冷季休眠。','季节变化示意；年平均温度不能替代整个生长过程。','season','season',{guideLesson:'temperate',chainIndex:0}),
     row('夏栎有圆裂叶与长柄橡实','先认夏栎，再看落叶','看圆裂叶和橡实；识别特征与季节节律分开。','落叶休眠不等于死亡，暖季展叶仍需根区供水。','plant','identify',{guideLesson:'temperate',plantId:'englishoak',focus:point(-1.5,52,'英国低地林地 · 夏栎原生地区示例'),chainIndex:1}),
+    row('暖季展叶仍要根区供水','暖季展叶也需要根区供水','从根旁可用水追踪到根与茎。','生长季有利不等于供水自动充足；本图不计算当地树木用水量。','roots','uptake',{guideLesson:'temperate',plantId:'englishoak',focus:point(-1.5,52,'英国低地林地 · 夏栎原生地区示例'),chainIndex:1,...environmentProcess('roots','uptake')}),
     row('北美的糖枫','林下也在等待机会','看林下幼树与光隙关系的示意。','糖枫是北美比较案例，造景仅为原理示意，不表示与英国夏栎在此点共生。','understory','understory',{guideLesson:'temperate',comparisonOnly:true,chainIndex:2}),
     row('苹果果园还要看','能存活，还要能结果','把需冷、晚霜与成熟热量按季节连起来。','这里只比较苹果生产条件，不能从一棵树存活推出稳定结果。','season','limits',{guideLesson:'temperate',chainIndex:2}),
     row('地图举例定位英国夏栎','回到案例范围','看英国夏栎的地区定位。','糖枫与苹果各有自己的案例，三者不因此组成天然群落。','location','scope',{guideLesson:'temperate',focus:point(-1.5,52,'英国低地林地 · 夏栎原生地区示例'),chainIndex:2})
@@ -150,7 +166,8 @@ const SCENES={
     row('欧洲赤松通常两针一束','认赤松的针束','观察两针成束与上部树皮。','这些是旁白给出的识别线索，不把它们直接当成气候成因。','plant','identify',{guideLesson:'boreal',plantId:'scotspine',focus:point(26,63,'芬兰森林 · 欧洲赤松原生地区示例'),chainIndex:1}),
     row('欧洲云杉针叶单生','换看云杉的识别点','转到云杉自己的挪威代表地区，再看单生针叶与下垂球果。','挪威位置沿用本图鉴有据地区资料；不是把云杉画在芬兰赤松点。','plant','identify',{guideLesson:'boreal',plantId:'norwayspruce',focus:point(10,61,'挪威森林 · 欧洲云杉原生地区示例'),chainIndex:1}),
     row('保留针叶不代表冬天仍旺盛生长','常绿不等于冬季快长','把叶片保留与实际生长速度分开。','温度、光照和可用水仍会限制生长；赤松与云杉的根区和光照也要分别看。','cold','limits',{guideLesson:'boreal',comparisonOnly:true,chainIndex:2}),
-    row('赤松喜光','同是针叶树，条件仍不同','看光照与浅层根区失水这两条不同线索。','此处比较旁白已说明的需求，不从针叶形状推导全部生长条件。','roots','root-zone',{guideLesson:'boreal',comparisonOnly:true,chainIndex:2}),
+    row('赤松喜光','同是针叶树，条件仍不同','先看光照需求，再转向云杉的浅层根区。','此处比较旁白已说明的需求，不从针叶形状推导全部生长条件。','compare','limits',{guideLesson:'boreal',comparisonOnly:true,chainIndex:2}),
+    row('云杉还要留意浅层根区失水','云杉的浅层根区也可能失水','看根旁水分减少，追踪可用水的变化。','不从针叶形状推出所有条件相同；此幕不测量挪威土壤含水率。','roots','drying',{guideLesson:'boreal',comparisonOnly:true,chainIndex:2,...environmentProcess('roots','root-drying')}),
     row('地图定位的是芬兰赤松原生地区','案例不是全部针叶树范围','回到芬兰赤松定位，避免把高纬线当物种边界。','这不是林分调查，也不表示此处为纯赤松林。','location','scope',{guideLesson:'boreal',focus:point(26,63,'芬兰森林 · 欧洲赤松原生地区示例'),chainIndex:2})
   ],
   'learn-wetland':[
@@ -259,7 +276,7 @@ export function getNarrationScenes(chapter,crops){
   const text=textOf(chapter),positions=beatPositions(chapter,text);
   const raw=SCENES[chapter.id]?buildCustom(chapter,text,positions):buildPlant(chapter,text,positions,crops);
   const unique=raw.sort((a,b)=>a.anchorOffset-b.anchorOffset).filter((scene,i,list)=>i===0||scene.anchorOffset!==list[i-1].anchorOffset);
-  const scenes=Object.freeze(unique.map((scene,i)=>Object.freeze({...scene,id:(chapter.id||'chapter')+'-scene-'+(i+1),stepIndex:i,stepCount:unique.length,anchorOffset:Math.max(0,Math.min(text.length,scene.anchorOffset)),focus:Object.freeze({...scene.focus}),...(scene.guideGroups?{guideGroups:Object.freeze([...scene.guideGroups])}:{}),...(scene.foundationState?{foundationState:Object.freeze({...scene.foundationState})}:{}),...(scene.demonstration?{demonstration:Object.freeze({...scene.demonstration})}:{})})));
+  const scenes=Object.freeze(unique.map((scene,i)=>Object.freeze({...scene,id:(chapter.id||'chapter')+'-scene-'+(i+1),stepIndex:i,stepCount:unique.length,anchorOffset:Math.max(0,Math.min(text.length,scene.anchorOffset)),focus:Object.freeze({...scene.focus}),...(scene.guideGroups?{guideGroups:Object.freeze([...scene.guideGroups])}:{}),...(scene.foundationState?{foundationState:Object.freeze({...scene.foundationState})}:{}),...(scene.demonstration?{demonstration:Object.freeze({...scene.demonstration})}:{}),...(scene.process?{process:Object.freeze({...scene.process})}:{})})));
   cache.set(chapter,{crops,scenes});return scenes;
 }
 

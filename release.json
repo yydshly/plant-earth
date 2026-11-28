@@ -6,11 +6,11 @@
   "audioCount": 449,
   "imageCount": 26,
   "assets": {
-    "app.js": "4dc591fcc8b4a90bdc1a931c2c656d91960bccf10abecf1de870ac6057b424e1",
+    "app.js": "37e41f1c939bd6fb208d9bef65161006b00b28fe16360c5ae038615f8e946bbe",
     "data.js": "e9e883234b58617b6aeb08e2efe84bc2bcd0f49cbe57a2cb747963c2b82019e5",
-    "styles.css": "8e9c2b30893627d2e4075d1f8aeddfea5427cb1cf43ca81cc3be1fc45c9c86c3",
+    "styles.css": "3f55fd7544fb914d144995f6041841dae13862f66eb571a24bfcb4be6577dda0",
     "startup.js": "a69bc4487b9e89cb4c2e54612423dd4ce9e103fe2adb76f06e51f345c648835e",
-    "about.html": "99cde9aba3dd9f5ddb68a0402d7731b1a9154f4af84ee3a73518adcd57804b27",
+    "about.html": "4613a8250ba902a6fb4299db57ad1115c3fe73930064f7d7945fa6e9c1f998b2",
     "project-overview.css": "aaa355a25bb5d1abad84d35db0129a6a0cba52c2ffd11623dec4bbeaf5464b5a",
     "assets/atlas-data.b691e88298052bd9.bin": "b691e88298052bd99b08d0407ee1ac99d1a5dc77243189e823b09bde39001b51",
     "assets/atlas-details.46985a5f54009e50.bin": "46985a5f54009e5096e2a29333186ab958e2bcd628555b8ba725c5fa4799a799"
@@ -19,7 +19,7 @@
     "format": "zstd boot / lossless object dictionary v1; gzip detail rows",
     "file": "assets/atlas-data.b691e88298052bd9.bin",
     "bytes": 1276297,
-    "bootBytes": 801760,
+    "bootBytes": 813128,
     "coreBytes": 646523,
     "detailBytes": 613536,
     "canonicalBytes": 8968577,

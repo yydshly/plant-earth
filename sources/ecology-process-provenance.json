@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-28",
+  "purposeZh": "说明气候生态课程中的球上过程演示所依据的机制及其表达边界。",
+  "scope": {
+    "reviewedChapterCount": 11,
+    "reviewedSceneCount": 84,
+    "processChapterCount": 10,
+    "processSceneCount": 39,
+    "chapters": [
+      {
+        "id": "foundation-climate-bridge",
+        "sceneCount": 8,
+        "processSceneCount": 6
+      },
+      {
+        "id": "foundation-water-cycle",
+        "sceneCount": 10,
+        "processSceneCount": 10
+      },
+      {
+        "id": "foundation-forest",
+        "sceneCount": 6,
+        "processSceneCount": 2
+      },
+      {
+        "id": "foundation-rainforest",
+        "sceneCount": 10,
+        "processSceneCount": 5
+      },
+      {
+        "id": "foundation-check-pattern",
+        "sceneCount": 8,
+        "processSceneCount": 5
+      },
+      {
+        "id": "learn-rainforest",
+        "sceneCount": 6,
+        "processSceneCount": 0
+      },
+      {
+        "id": "learn-savanna",
+        "sceneCount": 8,
+        "processSceneCount": 4
+      },
+      {
+        "id": "learn-desert",
+        "sceneCount": 7,
+        "processSceneCount": 3
+      },
+      {
+        "id": "learn-temperate",
+        "sceneCount": 7,
+        "processSceneCount": 1
+      },
+      {
+        "id": "learn-boreal",
+        "sceneCount": 8,
+        "processSceneCount": 1
+      },
+      {
+        "id": "learn-wetland",
+        "sceneCount": 6,
+        "processSceneCount": 2
+      }
+    ],
+    "solarRecordedLessonSceneCount": 31,
+    "specialCaseZh": "learn-rainforest保留现有定位、森林层次、植物与附生根示意，未将兰根放进通用土壤剖面。"
+  },
+  "preservation": {
+    "speechText": "unchanged",
+    "audioFiles": "unchanged",
+    "providerSubtitleCues": "unchanged",
+    "plantAndRegionalEvidence": "unchanged",
+    "newMeasuredWindElevationOrSoilWaterData": false,
+    "meaningZh": "本轮调整演示与标注，不新增地区实测风场、高程或根区水分数据；现有气候、土壤与水源资料的来源和缺项继续保留。"
+  },
+  "synchronization": {
+    "clock": "current audio element currentTime",
+    "sceneBoundaries": "literal transcript anchors interpolated within existing provider subtitle cues",
+    "independentProcessAnimationClock": false,
+    "precisionZh": "字幕保留原录音句段；句段内部的场景时点按文字位置估算，不是逐词强制对齐。暂停或跳回同一录音时刻，应重建相同的过程状态。"
+  },
+  "presentation": {
+    "geographicAnchorZh": "地球定位提供本章案例的地理参照。局部放大的海陆、山形、雨线和根区剖面是机制示意，不是该地点现场重建。",
+    "mapViewZh": "保留按需使用展开地图的地理参照；过程示意和地图证据的空间含义分别说明。",
+    "normalizedValuesZh": "过程模型中的0到1状态量控制教学显示强度和相对变化，不是实测比例、土壤含水率、吸水量、雨量或风速。"
+  },
+  "mechanismBoundaries": [
+    {
+      "id": "wind",
+      "sourceIds": [
+        "nws-wind-direction",
+        "noaa-water-cycle"
+      ],
+      "boundaryZh": "箭头表示此例空气的去向；海向陆只是示例，A/B季节方向不是当地实测风。不得把截面左右当成固定东西方向或真实地图风场。"
+    },
+    {
+      "id": "vapour",
+      "sourceIds": [
+        "usgs-vapour",
+        "usgs-transpiration"
+      ],
+      "boundaryZh": "发亮点仅用于追踪不可见的水汽；凝结后显示的云滴或冰粒与水汽不同。蒸腾不是植物制造水。"
+    },
+    {
+      "id": "uplift-cloud-rain",
+      "sourceIds": [
+        "noaa-water-cycle",
+        "noaa-orographic"
+      ],
+      "boundaryZh": "先抬升、膨胀和冷却，条件合适才凝结；云滴或冰粒继续长大才可能形成降水。山、上升空气或云均不是必然降雨的充分条件。"
+    },
+    {
+      "id": "leeward",
+      "sourceIds": [
+        "noaa-orographic"
+      ],
+      "boundaryZh": "越山下降的空气可增温、相对湿度降低，背风侧可能较干；不把所有山两侧画成雨林与荒漠的必然组合。"
+    },
+    {
+      "id": "root-supply",
+      "sourceIds": [
+        "usgs-water-cycle",
+        "usgs-transpiration",
+        "fao-soil-properties",
+        "fao-root-water"
+      ],
+      "boundaryZh": "落地水区分径流、下渗、根区储留和植物吸收。并非所有降水都进入根区，也并非土壤内所有水都可利用；土壤和根深、季节等条件共同影响供水。"
+    },
+    {
+      "id": "root-oxygen",
+      "sourceIds": [
+        "fao-soil-properties"
+      ],
+      "boundaryZh": "对本例不耐长期湿涝的植物，水占据孔隙可能限制根区供氧；不能将此结论直接套给所有湿地植物。附生兰根不埋入通用土壤剖面，莲的根茎也不当作根。"
+    },
+    {
+      "id": "evidence-scale",
+      "sourceIds": [
+        "usgs-water-cycle",
+        "fao-root-water"
+      ],
+      "boundaryZh": "JRC地表水像元不等于土壤根区水分、灌溉供给或实际耗水量；SoilGrids质地与pH也不能单独证明可用水量。局部机制图不得冒充这些指标的直接观测。"
+    }
+  ],
+  "sources": [
+    {
+      "id": "noaa-water-cycle",
+      "title": "NOAA · The water cycle",
+      "url": "https://www.noaa.gov/education/resource-collections/freshwater/water-cycle",
+      "supportsZh": "蒸发、蒸腾、凝结、降水、径流、下渗与植物利用水的机制；有云不等于必然降水。"
+    },
+    {
+      "id": "usgs-vapour",
+      "title": "USGS · Glossary of Water Cycle Terms",
+      "url": "https://www.usgs.gov/glossary/glossary-water-cycle-terms",
+      "supportsZh": "水汽是人眼看不见的气态水；可见云滴与气态水汽不能混为一谈。"
+    },
+    {
+      "id": "usgs-transpiration",
+      "title": "USGS · Evapotranspiration and the Water Cycle",
+      "url": "https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle",
+      "supportsZh": "根从土壤吸收水，水经植物组织输送，部分水经叶片以水汽形式返回空气。"
+    },
+    {
+      "id": "usgs-water-cycle",
+      "title": "USGS · Water cycle",
+      "url": "https://www.usgs.gov/special-topics/water-science-school/water-cycle",
+      "supportsZh": "土壤水、地下水和地表水是不同储库；大气输送、下渗、径流和植物利用水是不同通量。"
+    },
+    {
+      "id": "noaa-orographic",
+      "title": "NOAA · What do leeward and windward mean?",
+      "url": "https://oceanservice.noaa.gov/facts/windward-leeward.html",
+      "supportsZh": "迎风和背风相对来风方向确定；空气随地形抬升及越山下降可以造成水热差异，图中不据此断定所有山地的实际降雨。"
+    },
+    {
+      "id": "nws-wind-direction",
+      "title": "NOAA/NWS · Wind Direction",
+      "url": "https://forecast.weather.gov/glossary.php?word=Wind+Direction",
+      "supportsZh": "气象风向名称采用来向。教学箭头画空气的去向，不能直接把箭头所指方向当成风向名称。"
+    },
+    {
+      "id": "fao-soil-properties",
+      "title": "FAO Soils Portal · Physical properties",
+      "url": "https://www.fao.org/soils-portal/soil-survey/soil-properties/physical-properties/en/",
+      "supportsZh": "土壤孔隙同时关系到水的储留、排水和空气供应；根区有水不等于水都可被植物利用，积水可能影响供氧。"
+    },
+    {
+      "id": "fao-root-water",
+      "title": "FAO · ETc under soil water stress conditions",
+      "url": "https://www.fao.org/4/X0490E/x0490e0e.htm",
+      "supportsZh": "植物可利用水与根区储水、土壤水分保持特征和有效根深有关；不能仅从地表水、土壤质地或pH独立推定实际供水。"
+    }
+  ],
+  "acceptanceBoundaryZh": "自动检查和播放抽查验证时钟、标识及布局；不据此声称首次使用的成年人已经理解，也不代表全部生态过程或全部植物课程均已完成逐句验收。"
+}

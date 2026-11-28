@@ -899,6 +899,40 @@ body.is-learning .learn-summary{margin-block:10px 12px}
 .narration-effect-label{position:absolute;box-sizing:border-box;max-width:100px;padding:3px 6px;border:1px solid #9ab99a;border-radius:4px;background:#183630f2;color:#e3edcd;font-size:11px;line-height:1.4;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #071a2260}.narration-effect-label[data-tone=north]{color:#d9edba;border-color:#a8c58d}.narration-effect-label[data-tone=south]{color:#cae8f4;border-color:#8cbcd3}
 @media(max-width:760px){.narration-effect-label{padding:2px 5px;font-size:10px;max-width:90px}}
 
+/* A geographic pin and a compact process share the globe. Reading stays in the player. */
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true]{display:grid!important;visibility:visible!important;gap:3px 10px}
+body.has-environment-process #environment-demonstration[data-docked=true]{display:none!important}
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-look,
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-explain{display:block!important;grid-column:1/-1;margin:1px 0;line-height:1.6}
+body.is-learning.has-environment-process #imm-player .narration-look>span,
+body.is-learning.has-environment-process #imm-player .narration-explain>span:first-child{display:inline!important;margin-right:7px;font-size:10px;color:#a8c7b8}
+body.is-learning.has-environment-process #imm-player .narration-look>strong{display:inline!important;font-size:12px;color:#f1e3b1;white-space:normal}
+body.is-learning.has-environment-process #imm-player .narration-explain>span:last-child{display:inline!important;font-size:11px;color:#c9dbcf}
+body.has-environment-process #narration-point-label{padding:4px 7px;background:#18313cd9;box-shadow:none}
+body.has-environment-process #narration-point-label strong{font-size:11px}
+body.has-environment-process #narration-point-label span{font-size:9px;margin-top:1px}
+body.has-environment-process #globe-guide-labels,body.has-environment-process #map-labels{opacity:.16}
+body.has-environment-process .global-country-label{opacity:.16}
+body.has-environment-process #globe-appearance-controls{opacity:.55}
+body.has-environment-process .narration-effect-label{max-width:190px}
+body.has-environment-process .narration-effect-label[data-tone=active]{color:#fff0b8;background:#283b31f5;border-color:#e5d099;box-shadow:0 0 0 2px #e2c98220}
+body.has-environment-process .narration-effect-label[data-tone=process]{opacity:.82;font-size:10px}
+body.has-environment-process .environment-figure .env-process{transition:none!important}
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-point-label,
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-effect-label,
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-connector{visibility:hidden!important}
+@media(max-width:760px){
+  body.has-environment-process .narration-effect-label{max-width:158px;font-size:10px;padding:3px 5px}
+  body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-look,
+  body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-explain{font-size:10px;line-height:1.5;max-height:3em;overflow:hidden}
+  body.is-learning.has-environment-process #imm-player .narration-look>strong{font-size:11px}
+  body.is-learning.has-environment-process #imm-player .narration-explain>span:last-child{font-size:10px}
+  body.is-learning.has-environment-process #imm-player #narration-scene-card.narration-details-open .narration-explain{max-height:none;overflow:visible}
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) .learn-panel{height:min(24dvh,200px)!important;max-height:200px!important;min-height:0!important;top:auto!important;overflow:auto!important}
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-content,
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-view{min-height:0!important}
+}
+
 /* application.css */
 .learn-application{font-size:12px;line-height:1.9;color:#d6e3d4}.learn-application>h3{font-size:15px!important;margin:16px 0 9px!important}.app-intro{margin:0 0 12px}.app-choices{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 12px}.app-choices button{font-size:11px;min-height:34px;padding:5px 9px}.app-choices button[aria-pressed=true]{background:#d8e8ce;border-color:#d8e8ce;color:#223d2b}.app-crop-comparison{display:grid;gap:7px;margin:10px 0 17px}.app-crop-row{border-left:3px solid #9bbb86;background:#253f3e;border-radius:4px;padding:9px 11px}.app-crop-row[data-crop=wheat]{border-color:#d9c98b}.app-crop-row[data-crop=maize]{border-color:#dfac76}.app-crop-row h3{font-size:13px;font-weight:500;margin:0 0 3px;color:#e8ecd9}.app-crop-row p{margin:0;font-size:12px;line-height:1.85}.app-crop-media{height:170px;display:flex;justify-content:center;align-items:center;background:#1c363d;border:1px solid #466468;border-radius:7px;overflow:hidden}.app-crop-media canvas{max-width:100%;max-height:100%;object-fit:contain}.learn-application .app-note,.app-process .app-note{font-size:10px;line-height:1.85;color:#b1c8ba;margin:8px 0 12px}.app-location{font-size:11px;color:#e4d89e;line-height:1.85}.app-explanation{border-top:1px solid #466468;padding-top:11px}.app-explanation strong{font-size:12px;font-weight:500;color:#e2e8ce}.app-explanation p{margin:5px 0 12px}.app-takeaway{background:#304837;color:#e2e9c9;border:1px solid #62775a;border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.9}.app-process{margin:14px 0;border:1px solid #50685e;background:#243b37;border-radius:6px;padding:9px 11px;font-size:12px;line-height:1.9;color:#d4e1cd}.app-process summary{cursor:pointer;color:#e6dfb2;line-height:1.8}.app-process p{margin:9px 0}.app-process-chain{list-style:decimal;padding-left:22px;margin:12px 0 6px}.app-process-chain li{padding:0 0 9px 4px}.app-process-chain li::marker{color:#e6cf8e}.app-task-setup{padding:10px 12px;background:#273f42;border-radius:6px;color:#e0e7d5}.app-task-step{margin:18px 0}.app-task-step h3,.app-task-step>label{display:block;font-size:14px;font-weight:500;line-height:1.8;color:#e8e9d3;margin:0 0 8px}.app-task-step p{margin:6px 0 10px}.app-evidence{display:grid;gap:8px}.app-evidence label{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:#233e43;border:1px solid #587472;border-radius:5px;cursor:pointer}.app-evidence input{margin:5px 0 0;width:16px;height:16px;flex:none;accent-color:#cbdcb7}.app-task-step textarea{display:block;resize:vertical;width:100%;max-width:100%;min-height:88px;padding:10px 11px;background:#142d36;color:#e6eddf;border:1px solid #718b7d;border-radius:5px;font:inherit;line-height:1.8;box-sizing:border-box}.app-task-step textarea::placeholder{color:#a4b8ac}.app-task-step textarea:focus-visible,.app-evidence input:focus-visible{outline:3px solid #e6cf8e;outline-offset:2px}.app-transfer-feedback{margin:15px 0;padding:12px;border:1px solid #718764;background:#294331;border-radius:6px}.app-transfer-feedback h3{font-size:13px;font-weight:500;margin:0 0 9px}.app-transfer-feedback p{margin:8px 0}.app-transfer-feedback .app-takeaway{margin-top:12px}.learn-application>button{margin:5px 6px 5px 0}.learn-application .learn-sources{font-size:10px}.app-process .learn-sources{padding-top:7px;margin-top:10px}
 @media(max-width:760px){.learn-application{font-size:11px}.app-crop-row p{font-size:11px}.app-crop-media{height:145px}.app-choices button{font-size:10px;min-height:32px}.app-task-step{margin:14px 0}.app-task-step h3,.app-task-step>label{font-size:13px}.app-process{font-size:11px}.learn-application .app-note,.app-process .app-note{font-size:10px}.app-evidence label{padding:8px 9px}}

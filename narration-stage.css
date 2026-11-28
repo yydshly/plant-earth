@@ -18,3 +18,37 @@
 @media(max-width:760px){.narration-point-label span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
 .narration-effect-label{position:absolute;box-sizing:border-box;max-width:100px;padding:3px 6px;border:1px solid #9ab99a;border-radius:4px;background:#183630f2;color:#e3edcd;font-size:11px;line-height:1.4;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #071a2260}.narration-effect-label[data-tone=north]{color:#d9edba;border-color:#a8c58d}.narration-effect-label[data-tone=south]{color:#cae8f4;border-color:#8cbcd3}
 @media(max-width:760px){.narration-effect-label{padding:2px 5px;font-size:10px;max-width:90px}}
+
+/* A geographic pin and a compact process share the globe. Reading stays in the player. */
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true]{display:grid!important;visibility:visible!important;gap:3px 10px}
+body.has-environment-process #environment-demonstration[data-docked=true]{display:none!important}
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-look,
+body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-explain{display:block!important;grid-column:1/-1;margin:1px 0;line-height:1.6}
+body.is-learning.has-environment-process #imm-player .narration-look>span,
+body.is-learning.has-environment-process #imm-player .narration-explain>span:first-child{display:inline!important;margin-right:7px;font-size:10px;color:#a8c7b8}
+body.is-learning.has-environment-process #imm-player .narration-look>strong{display:inline!important;font-size:12px;color:#f1e3b1;white-space:normal}
+body.is-learning.has-environment-process #imm-player .narration-explain>span:last-child{display:inline!important;font-size:11px;color:#c9dbcf}
+body.has-environment-process #narration-point-label{padding:4px 7px;background:#18313cd9;box-shadow:none}
+body.has-environment-process #narration-point-label strong{font-size:11px}
+body.has-environment-process #narration-point-label span{font-size:9px;margin-top:1px}
+body.has-environment-process #globe-guide-labels,body.has-environment-process #map-labels{opacity:.16}
+body.has-environment-process .global-country-label{opacity:.16}
+body.has-environment-process #globe-appearance-controls{opacity:.55}
+body.has-environment-process .narration-effect-label{max-width:190px}
+body.has-environment-process .narration-effect-label[data-tone=active]{color:#fff0b8;background:#283b31f5;border-color:#e5d099;box-shadow:0 0 0 2px #e2c98220}
+body.has-environment-process .narration-effect-label[data-tone=process]{opacity:.82;font-size:10px}
+body.has-environment-process .environment-figure .env-process{transition:none!important}
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-point-label,
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-effect-label,
+body.is-learning-flat-map.has-environment-process #narration-stage>.narration-connector{visibility:hidden!important}
+@media(max-width:760px){
+  body.has-environment-process .narration-effect-label{max-width:158px;font-size:10px;padding:3px 5px}
+  body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-look,
+  body.is-learning.has-environment-process #imm-player #narration-scene-card[data-docked=true] .narration-explain{font-size:10px;line-height:1.5;max-height:3em;overflow:hidden}
+  body.is-learning.has-environment-process #imm-player .narration-look>strong{font-size:11px}
+  body.is-learning.has-environment-process #imm-player .narration-explain>span:last-child{font-size:10px}
+  body.is-learning.has-environment-process #imm-player #narration-scene-card.narration-details-open .narration-explain{max-height:none;overflow:visible}
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) .learn-panel{height:min(24dvh,200px)!important;max-height:200px!important;min-height:0!important;top:auto!important;overflow:auto!important}
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-content,
+  body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-view{min-height:0!important}
+}

@@ -51,6 +51,7 @@ let globeGuides=null,guideControls=null;
 let environmentDemonstration=null;
 let solarEarth=null,solarTimeline=null,solarVisualState=null;
 let narrationStage=null,narrationActive=false,narrationScenes=[],narrationKey='',narrationScene=null,narrationFollowing=true,narrationPreference=true,narrationCameraId='';
+let narrationTimeline=null;
 try{narrationPreference=JSON.parse(localStorage.getItem('plant-earth-narration-follow-v1')||'true')!==false;narrationFollowing=narrationPreference;}catch{}
 const countryNames={CHN:'中国',IND:'印度',IDN:'印度尼西亚',RUS:'俄罗斯',BRA:'巴西',ARG:'阿根廷',USA:'美国',CAN:'加拿大',AUS:'澳大利亚',ZAF:'南非',EGY:'埃及',NGA:'尼日利亚',ETH:'埃塞俄比亚',FRA:'法国',ESP:'西班牙',IRN:'伊朗',SAU:'沙特阿拉伯',MEX:'墨西哥',PER:'秘鲁',KAZ:'哈萨克斯坦',MNG:'蒙古',TUR:'土耳其',TZA:'坦桑尼亚',COD:'刚果（金）',COL:'哥伦比亚',UKR:'乌克兰',SDN:'苏丹',DZA:'阿尔及利亚',NZL:'新西兰',JPN:'日本'};
 const countries=D.world.features.filter(f=>countryNames[f.properties.id]).map(f=>{
@@ -143,9 +144,9 @@ function paintTexture(){
 function updateDistributionLayerLegend(){const host=$('dist-layer-legend');if(!host)return;host.replaceChildren();host.hidden=layer==='geography';if(host.hidden)return;host.append(make('p',layer==='climate'?'历史气候 · 1951–2000':(crops.get(chapters[index].crop)?.name||'气候总览')+' · 当前底图'));const key=make('div',null,'legend');for(const item of $('legend').children)key.append(item.cloneNode(true));host.append(key);if(layer==='crop')host.append(make('p',$('map-context').textContent));}
 function draw(){
   globe.rotation.set(view.lat*Math.PI/180,(-90-view.lon)*Math.PI/180,0,'XYZ');
-  updateSolarPlayback();solarEarth?.beforeRender();scene.updateMatrixWorld(true);
+  updateSolarPlayback();updateProcessPlayback();solarEarth?.beforeRender();scene.updateMatrixWorld(true);
   if(globalEvidence?.isEnabled())immersive?.setNarrationMode(true);immersive?.beforeRender();layoutGlobeAppearance();distribution?.beforeRender();learningMap?.beforeRender();geographyOrientation?.beforeRender();globalEvidence?.beforeRender();globeGuides?.beforeRender();narrationStage?.beforeRender();syncVisualFocus();renderer.render(scene,camera);drawLabels();frame=0;
-  if(solarTimeline&&!solarTimeline.preview&&!audio.paused&&!document.hidden)requestDraw();
+  if((solarTimeline&&!solarTimeline.preview||narrationStage?.hasAudioMotion())&&!audio.paused&&!document.hidden)requestDraw();
 }
 function requestDraw(){if(!frame)frame=requestAnimationFrame(draw);}
 function resize(){const w=globeRoot.clientWidth,h=globeRoot.clientHeight;if(!w||!h)return;const aspect=w/h;let vertical=Math.max(1.12,1.12/aspect)/zoom,offset=0,offsetX=0;if(immersive?.isEnabled()){let insets=(globalEvidence?.isEnabled()&&globalEvidence.getInsets?.())||(learning?.isEnabled()&&(learningFlatMap?.getInsets(learning.getInsets?.())||learning.getInsets?.()))||(distribution?.isEnabled()&&distribution.getInsets?.())||immersive.getInsets();if(learning?.isEnabled())insets=environmentDemonstration?.getInsets(insets)||insets;insets=solarEarth?.getInsets(insets)||insets;const available=Math.max(globalEvidence?.isEnabled()?60:150,h-insets.top-insets.bottom),availableWidth=Math.max(180,w-(insets.left||0)-(insets.right||0)),diameter=Math.min((learning?.isEnabled()||globalEvidence?.isEnabled())?availableWidth*.9:w*(w<700?.86:.61),available*.9);vertical=h/diameter/zoom/(insets.focusScale||1);const center=insets.top+available/2;offset=vertical*(center*2/h-1);if(learning?.isEnabled()||globalEvidence?.isEnabled())offsetX=vertical*aspect*(1-2*((insets.left||0)+availableWidth/2)/w);}camera.left=-vertical*aspect+offsetX;camera.right=vertical*aspect+offsetX;camera.top=vertical+offset;camera.bottom=-vertical+offset;camera.updateProjectionMatrix();renderer.setSize(w,h,false);globeRoot.dataset.earthViewport=JSON.stringify({left:w/2-offsetX*h/(2*vertical)-h/(2*vertical),top:h/2+offset*h/(2*vertical)-h/(2*vertical),diameter:h/vertical});learningFlatMap?.relayout();environmentDemonstration?.relayout();requestDraw();}
@@ -362,6 +363,11 @@ function updateSolarPlayback(){
     following:narrationFollowing
   });
 }
+function updateProcessPlayback(){
+  if(!narrationActive||!narrationTimeline)return;
+  const clock={...narrationTimeline,currentTime:audio.currentTime||0,playing:!audio.paused,following:narrationFollowing};
+  narrationStage?.setPlayback(clock);environmentDemonstration?.setPlayback(clock);
+}
 function setSolarScene(next,{chapter=chapters[index],record=recording,scenes=narrationScenes,preview=false}={}){
   const active=!!next?.solar;
   if(active&&!solarVisualState){
@@ -386,6 +392,7 @@ function setSolarScene(next,{chapter=chapters[index],record=recording,scenes=nar
 }
 function clearNarration(){
   environmentDemonstration?.clear();
+  narrationTimeline=null;
   setSolarScene(null);
   if(!narrationActive)return;
   narrationActive=false;narrationKey='';narrationScene=null;narrationCameraId='';narrationScenes=[];
@@ -406,12 +413,16 @@ function syncNarration(characterOffset=null,forceFocus=false){
   if(!next){clearNarration();return;}
   const changed=narrationScene?.id!==next.id;
   narrationScene=next;narrationActive=true;
+  const nextScene=narrationScenes.find(scene=>scene.anchorOffset>next.anchorOffset);
+  narrationTimeline={sceneStartTime:timeAtCharacter(chapter,recording,next.anchorOffset),sceneEndTime:nextScene?timeAtCharacter(chapter,recording,nextScene.anchorOffset):recording.duration||audio.duration||1};
+  const narrationClock={...narrationTimeline,currentTime:audio.currentTime||0,playing:!audio.paused,following:narrationFollowing};
   setSolarScene(next);
   document.body.classList.add('has-narration-scene');document.body.classList.toggle('narration-playing',!audio.paused);
   immersive?.setNarrationMode(true);distribution?.setVisualsHidden(true);learningMap?.hide();geographyOrientation?.hide();
   if(changed||forceFocus){narrationStage.setScenes(narrationScenes,next.stepIndex);environmentDemonstration?.setScenes(narrationScenes,next.stepIndex);}
-  narrationStage.setScene(next,{playing:!audio.paused,following:narrationFollowing});
-  environmentDemonstration?.setScene(next,{playing:!audio.paused,following:narrationFollowing,currentTime:audio.currentTime||0});
+  narrationStage.setScene(next,narrationClock);
+  environmentDemonstration?.setScene(next,narrationClock);
+  if(changed&&narrationStage.hasAudioMotion()&&learningFlatMap?.getState().mode==='map'&&innerWidth>760)environmentDemonstration?.expandDetail();
   if(changed)learning?.applyNarrationScene?.(next,chapter.id);
   if(narrationFollowing&&(narrationCameraId!==next.id||forceFocus)){
     narrationCameraId=next.id;freeRotation=false;
@@ -510,15 +521,22 @@ function setApplicationFocus(context){
   if(Number.isFinite(location.lon)&&Number.isFinite(location.lat)){learningMap.focusCase(location);moveTo(location.lon,location.lat);}else learningMap.hide();
   globeGuides?.setContext({scope:'learning',lesson:context.plantId?'crops':'transfer',focus:location});guideControls?.relayout();resize();renderDistributionPlayback();
 }
+function layoutLearningScene(){
+  if(innerWidth<=760&&document.querySelector('#learning-journey:not(.learn-collapsed)'))environmentDemonstration?.collapseDetail();
+  resize();
+}
 function setLessonContext(context){
   cancelDistributionRoute(true);learningContext={...context,stop:context.stop||context};
   distribution.setVisualsHidden(true);if(context.mode!=='question'){learningMap.hide();geographyOrientation.hide();setFollowing(false);setLayer('geography');globeGuides?.setContext({scope:'learning',lesson:context.mode});guideControls?.relayout();}
   renderDistributionPlayback();
 }
-learning=createLearningJourney({data:D,crops,distribution,audio,onProgress:location=>{guidedCourse?.onLearningProgress(location);syncLearningFlatMap();},onStageNext:(stage,options)=>guidedCourse?.onStageNext(stage,options),onRouteHome:()=>guidedCourse?.onRouteHome(),getStageNextLabel:stage=>guidedCourse?.getStageNextLabel(stage),getPlacement:teachingPlacement,onPause:()=>{cancelDistributionRoute(true);renderDistributionPlayback();},onFoundation:setFoundationFocus,onApplication:setApplicationFocus,onLessonContext:setLessonContext,onFoundationLocate:(point,step)=>{foundationGeography(step,point);moveTo(point.lon,point.lat);},onOverview:()=>setLearningFocus('overview'),onFocus:stop=>setLearningFocus('environment',stop),onPlant:(id,stop)=>setLearningFocus('plant',stop,id),onListen:input=>startDistributionRoute(input),onLayout:resize,requestDraw,onClose:()=>{learningFlatMap?.setEnabled(false);guidedCourse?.onLearningClose();cancelDistributionRoute(true);learningContext=null;globeGuides?.setContext({scope:'explore'});guideControls?.relayout();learningMap.hide();geographyOrientation.hide();distribution.setVisualsHidden(false);setLayer('geography');if(distribution.isEnabled())distribution.goGlobal();resize();renderDistributionPlayback();}});
+learning=createLearningJourney({data:D,crops,distribution,audio,onProgress:location=>{guidedCourse?.onLearningProgress(location);syncLearningFlatMap();},onStageNext:(stage,options)=>guidedCourse?.onStageNext(stage,options),onRouteHome:()=>guidedCourse?.onRouteHome(),getStageNextLabel:stage=>guidedCourse?.getStageNextLabel(stage),getPlacement:teachingPlacement,onPause:()=>{cancelDistributionRoute(true);renderDistributionPlayback();},onFoundation:setFoundationFocus,onApplication:setApplicationFocus,onLessonContext:setLessonContext,onFoundationLocate:(point,step)=>{foundationGeography(step,point);moveTo(point.lon,point.lat);},onOverview:()=>setLearningFocus('overview'),onFocus:stop=>setLearningFocus('environment',stop),onPlant:(id,stop)=>setLearningFocus('plant',stop,id),onListen:input=>startDistributionRoute(input),onLayout:layoutLearningScene,requestDraw,onClose:()=>{learningFlatMap?.setEnabled(false);guidedCourse?.onLearningClose();cancelDistributionRoute(true);learningContext=null;globeGuides?.setContext({scope:'explore'});guideControls?.relayout();learningMap.hide();geographyOrientation.hide();distribution.setVisualsHidden(false);setLayer('geography');if(distribution.isEnabled())distribution.goGlobal();resize();renderDistributionPlayback();}});
 globeGuides=createGlobeGuides({globe,camera,globeRoot,vector,requestDraw,onExplain:meta=>guideControls?.explain(meta)});
 guideControls=createGlobeGuideControls({guides:globeGuides,getContext:()=>({learning:learning.isEnabled()}),onChange:state=>{$('latitude-lines').checked=state.groups.equator&&state.groups.tropics;requestDraw();}});
-narrationStage=createNarrationStage({globe,camera,globeRoot,vector,requestDraw,onSeek:seekNarrationScene,onFollow:setNarrationFollowing});
+narrationStage=createNarrationStage({globe,camera,globeRoot,vector,requestDraw,onSeek:seekNarrationScene,onFollow:setNarrationFollowing,onDiagram:()=>{
+  if(innerWidth<=760&&document.querySelector('#learning-journey:not(.learn-collapsed)'))document.getElementById('learn-collapse')?.click();
+  environmentDemonstration?.toggleDetail();
+},getDiagramOpen:()=>environmentDemonstration?.getState().collapsed===false});
 solarEarth=createSolarEarth({scene,globe,earth,camera,globeRoot,vector,requestDraw,onLayout:resize});
 environmentDemonstration=createEnvironmentDemonstration({data:D,onSeek:seekNarrationScene,onFollow:setNarrationFollowing,onLayout:resize});
 $('latitude-lines').onchange=()=>{if(immersive.isEnabled()){globeGuides.setGroup('equator',$('latitude-lines').checked);globeGuides.setGroup('tropics',$('latitude-lines').checked);guideControls.sync();}else paintTexture();};
@@ -534,7 +552,13 @@ createChapters();setChapter(index,false,restoredTime);resizeObserver=new ResizeO
 document.body.dataset.ready='true';
 globalEvidence=createGlobalEvidence({data:D,crops,getLearningGeographyContext:()=>{if(!learning?.isEnabled())return null;const point=narrationScene?.focus||learningMap?.getState().anchor||learningContext?.stop;return point&&Number.isFinite(point.lon)&&Number.isFinite(point.lat)?{...point,fullMap:learningFlatMap?.getState().mode==='map'}:null;},onRegionalOpen:()=>guidedCourse?.pauseForExplore(),onClassProgress:location=>guidedCourse?.onClassProgress(location),onMapProgress:location=>guidedCourse?.onMapProgress(location),onCourseNext:input=>guidedCourse?.onCourseNext(input),onCourseOpen:input=>guidedCourse?.onOpenCourse(input),onLectureComplete:input=>guidedCourse?.onLectureComplete(input),globe,camera,globeRoot,vector,requestDraw,moveTo,onLayout:resize,onChange:paintTexture,onOpen:()=>{audio.pause();learning.close();cancelDistributionRoute(true);distribution.setEnabled(false);immersive.setEnabled(true);clearNarration();immersive.setNarrationMode(true);currentMarkers.visible=false;locationPin.visible=false;setFollowing(false);setLayer('geography');globeGuides.setContext({scope:'explore'});},onClose:options=>{immersive.setNarrationMode(false);document.body.classList.remove('global-show-world');if(!guidedCourse?.onGlobalClose(options))learning.open();resize();},onNarratePlant:id=>{guidedCourse?.pauseForExplore();learning.close();distribution.setEnabled(false);setChapter(chapters.findIndex(c=>c.crop===id),true);}});
 for(const selector of ['.learn-header-actions','.imm-header-actions','.topbar']){const parent=document.querySelector(selector);if(parent){const b=make('button','真实全球地图');b.className='global-open';b.onclick=()=>globalEvidence.open('rice','production');parent.prepend(b);}}
-learningFlatMap=createLearningFlatMap({data:D,controlsHost:document.querySelector('.learn-panel-heading'),onModeChange:resize,onLayout:resize});
+learningFlatMap=createLearningFlatMap({data:D,controlsHost:document.querySelector('.learn-panel-heading'),onModeChange:mode=>{
+  if(narrationStage?.hasAudioMotion()){
+    if(mode==='map'&&innerWidth>760)environmentDemonstration?.expandDetail();
+    else environmentDemonstration?.collapseDetail();
+  }
+  resize();
+},onLayout:resize});
 for(const id of ['continuous','imm-continuous']){const control=$(id);control.checked=isAutoContinueEnabled();control.addEventListener('change',()=>setAutoContinueEnabled(control.checked));}
 subscribeAutoContinue(value=>{for(const id of ['continuous','imm-continuous'])$(id).checked=value;});
 guidedCourse=connectGuidedLearning({learning,globalEvidence,audio,onLayout:resize,onOpenDirectory:()=>courseDirectory?.open()});

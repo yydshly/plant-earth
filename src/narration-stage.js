@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {narrationTeachingFocus,queueTeachingFocus} from './teaching-focus.js';
 import {createCropMiniature,supportedCropIds} from './plant-miniatures.js';
+import {resolveEnvironmentProcess} from './environment-process-model.js';
+import {createEnvironmentProcessRenderer} from './environment-process-renderer.js';
 
 const NS='http://www.w3.org/2000/svg',TAU=Math.PI*2,Y=new THREE.Vector3(0,1,0);
 const element=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -19,9 +21,10 @@ export function getNarrationEnvironmentDiagram(scene={}){
 }
 
 /** A scene follows narration supplied by the application; it never owns audio. */
-export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,onSeek,onFollow}){
+export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,onSeek,onFollow,onDiagram,getDiagramOpen}){
   const root=new THREE.Group();root.name='narration-current-scene';root.visible=false;globe.add(root);
   const billboard=new THREE.Group(),worldEffects=new THREE.Group();root.add(worldEffects,billboard);
+  const processRenderer=createEnvironmentProcessRenderer({parent:billboard});
   const ringMaterial=new THREE.LineBasicMaterial({color:'#ffe6a1',transparent:true,opacity:.95,depthWrite:false});
   const ring=new THREE.LineLoop(new THREE.BufferGeometry(),ringMaterial);ring.name='narration-focus-ring';root.add(ring);
   const pin=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),new THREE.MeshBasicMaterial({color:'#fff1be',depthWrite:false}));pin.name='narration-region-anchor';root.add(pin);
@@ -33,9 +36,11 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   const card=element('aside',null,'narration-scene-card');card.id='narration-scene-card';card.innerHTML='<div class="narration-scene-heading"><span id="narration-scene-count"></span><strong id="narration-scene-title"></strong></div><p class="narration-look"><span>现在看哪里</span><strong id="narration-look-at"></strong></p><p class="narration-explain"><span>抓住这点</span><span id="narration-scene-explanation"></span></p><p id="narration-scene-status"></p><div class="narration-scene-controls"><button id="narration-previous" type="button" aria-label="上一幕">上一幕</button><button id="narration-follow" type="button" aria-pressed="true">跟随中</button><button id="narration-next" type="button" aria-label="下一幕">下一幕</button></div><nav id="narration-scene-steps" aria-label="旁白演示步骤"></nav>';
   host.append(card);const $=id=>host.querySelector('#'+id)||card.querySelector('#'+id);
   const detailsButton=element('button','展开说明','narration-details-toggle');detailsButton.id='narration-details';detailsButton.type='button';detailsButton.setAttribute('aria-expanded','false');detailsButton.onclick=()=>{const open=host.classList.toggle('narration-details-open');card.classList.toggle('narration-details-open',open);detailsButton.setAttribute('aria-expanded',String(open));detailsButton.textContent=open?'收起说明':'展开说明';requestDraw?.();};card.querySelector('.narration-scene-heading').append(detailsButton);
+  const diagramButton=element('button','原理图解','process-diagram-toggle');diagramButton.type='button';diagramButton.hidden=true;diagramButton.setAttribute('aria-controls','environment-demonstration');diagramButton.setAttribute('aria-expanded','false');diagramButton.onclick=()=>onDiagram?.();card.querySelector('.narration-scene-heading').append(diagramButton);
   const reduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   const ownedGeometries=new Set(),ownedMaterials=new Set(),movers=[],surfaceMarks=[];
   let environmentDiagram=null,renderEffect='location',current=null,enabled=false,playing=false,following=true,sequence=[],sequenceIndex=0,elapsed=0,lastFrame=0,animation=0,anchorVisible=false,cardRect=null,tagRect=null,targetOffset=new THREE.Vector3(0,.25,0),note='',uiKey='',cueSpecs=[],cueState=[];
+  let processModel=null,playback={currentTime:0,sceneStartTime:0,sceneEndTime:1},processPixels=90;
 
   const ownGeometry=g=>{ownedGeometries.add(g);return g;};
   function material(color,opacity=1){const m=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false,side:THREE.DoubleSide});ownedMaterials.add(m);return m;}
@@ -109,6 +114,7 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
     else if(effect==='evaporation')cueSpecs=[local('水分蒸发',-.22,.07),local('上升',.24,.43)];
     else if(effect==='cloud')cueSpecs=[local('上升冷却',-.23,.43),local('凝结成云',.15,.74)];
     else if(effect==='rain')cueSpecs=[local('云滴',.20,.70),local('降雨',.20,.30)];
+    else if(effect==='understory'&&current.phase==='shelter')cueSpecs=[local('幼苗',.20,.16),local('灌木或岩石遮护',-.16,.52)];
     else if(['forest','canopy','understory'].includes(effect)){cueSpecs=[local('树冠',.30,.74,.17),local('林下',.16,.18,.17)];if(effect==='understory')cueSpecs.reverse();}
     else cueSpecs=[];
     cueState=cueSpecs.map(({label,space,lon,lat})=>({label,space,...space==='surface'?{lon,lat}:{},visible:false,rect:null}));
@@ -116,6 +122,12 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   }
   function buildEffect(){
     environmentDiagram=getNarrationEnvironmentDiagram(current);renderEffect=environmentDiagram?.kind||current.effect||'location';
+    processModel=resolveEnvironmentProcess(current,playback);
+    if(processModel){
+      processRenderer.setScene(current,playback);renderEffect='environment-process';note=processModel.scopeNote;
+      updateProcessView();return;
+    }
+    processRenderer.clear();
     const effect=renderEffect,scarce=effect==='water'&&/scarce|drought|dry|缺水|干旱/.test(String(current.phase||current.id));note=EFFECT_NOTES[effect]||EFFECT_NOTES.location;targetOffset.set(0,.25,0);if(!['location','equator','hemispheres','sunlight','roots','ocean','wind','terrain'].includes(effect))soil(effect==='evaporation'||(effect==='water'&&!scarce));
     if(effect==='ocean')buildOcean();
     else if(effect==='wind')buildWind();
@@ -130,6 +142,15 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
       const blue=material('#94d0d9',.9);
       if(effect!=='rain'){for(const x of [-.26,0,.26])arrow([x,.05,.03],[x,.56,.03],'#85cbd2');for(let i=0;i<7;i++){const p=ball([0,0,.05],[.024,.035,.025],blue);movers.push({object:p,type:'rise',phase:i/7,x:(i%3-1)*.23});}targetOffset.set(0,effect==='cloud'?.72:.38,.06);}
       else{for(let i=0;i<8;i++){const p=line([0,0,0],[0,-.12,0],'#89c4eb',.01);movers.push({object:p,type:'rain',phase:i/8,x:(i%4-1.5)*.15});}targetOffset.set(0,.36,.06);}
+    }else if(effect==='understory'&&current.phase==='shelter'){
+      // A desert seedling's nurse shrub/rock is not a forest canopy.
+      const shrub=material('#8b9c68'),rock=material('#b7aa8c');
+      line([-.22,.02,.02],[-.22,.35,.02],'#9e8961',.025);
+      for(const [x,y]of [[-.38,.40],[-.19,.49],[.01,.40]])ball([x,y,.04],[.20,.15,.055],shrub);
+      ball([.37,.08,.04],[.15,.10,.06],rock);
+      line([.17,.01,.07],[.17,.22,.07],'#b9d9a0',.018);ball([.12,.18,.08],[.07,.03,.018],shrub);ball([.22,.22,.08],[.07,.03,.018],shrub);
+      arrow([-.13,.90,.10],[-.13,.61,.10],'#ead58d');ellipse([.17,.15,.12],[.12,.13,1]);
+      note='幼苗与灌木、岩石遮护的功能示意，不表示索诺兰现场群落或物种尺度';targetOffset.set(.17,.15,.12);
     }else if(['forest','canopy','understory'].includes(effect)){
       forest();if(effect==='understory'){ellipse([.03,.20,.11],[.28,.14,1]);arrow([-.26,.93,.13],[-.26,.56,.13],'#b3c890');targetOffset.set(.02,.22,.12);}
       else{for(const x of [-.24,0,.24])arrow([x,1.12,.02],[x,.88,.02]);if(effect==='canopy')ellipse([.03,.80,.12],[.47,.23,1]);targetOffset.set(.03,effect==='canopy'?.80:.5,.14);}
@@ -164,9 +185,28 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
     buildCues(effect);applyMotion();
   }
   function disposeEffect(){billboard.clear();worldEffects.clear();for(const resource of ownedGeometries)resource.dispose();for(const resource of ownedMaterials)resource.dispose();ownedGeometries.clear();ownedMaterials.clear();movers.length=0;surfaceMarks.length=0;}
+  function updateProcessView(){
+    if(!processModel)return;
+    targetOffset.copy(processRenderer.getFocusPoint());
+    const specs=processRenderer.getLabels().slice(0,4);
+    const key=specs.map(spec=>spec.label+'|'+spec.role).join(';');
+    if(host.dataset.processLabels!==key){
+      host.dataset.processLabels=key;cueSpecs=specs.map(spec=>({...spec,tone:spec.active?'active':'process',space:'miniature'}));
+      cueState=cueSpecs.map(({label,space,role})=>({label,space,role,visible:false,rect:null}));
+      cueNodes.forEach(({label},i)=>{label.hidden=true;label.textContent=cueSpecs[i]?.label||'';label.dataset.anchorSpace='miniature';label.dataset.tone=cueSpecs[i]?.tone||'process';});
+    }else cueSpecs=specs.map(spec=>({...spec,tone:spec.active?'active':'process',space:'miniature'}));
+    host.dataset.processPhase=processModel.phase;host.dataset.processFocus=processModel.focusKey;host.dataset.processTime=Number(playback.currentTime||0).toFixed(3);host.dataset.processFlow=processModel.flow.toFixed(5);host.dataset.processLayers=Object.entries(processModel.layers).filter(([,show])=>show).map(([key])=>key).join(',');
+    diagramButton.setAttribute('aria-expanded',String(getDiagramOpen?.()===true));
+    const title=processModel.title,look=processModel.lookAt,why=processModel.why;
+    if($('narration-scene-title').textContent!==title)$('narration-scene-title').textContent=title;
+    if($('narration-look-at').textContent!==look)$('narration-look-at').textContent=look;
+    if($('narration-scene-explanation').textContent!==why)$('narration-scene-explanation').textContent=why;
+    tag.querySelector('strong').textContent=current.comparisonOnly?'机制对照 · 地图作参照':current.focus.label||'本课地理参照';
+    tag.querySelector('span').textContent=current.comparisonOnly?current.focus.label:'原理放大 · 不表示当地实测';
+  }
   function updateRing(){const {lon,lat}=current.focus,n=vector(lon,lat,1).normalize(),east=new THREE.Vector3(-Math.sin(lon*Math.PI/180),0,-Math.cos(lon*Math.PI/180)),north=new THREE.Vector3().crossVectors(n,east).normalize(),angle=.073,points=Array.from({length:72},(_,i)=>n.clone().multiplyScalar(Math.cos(angle)).addScaledVector(east,Math.sin(angle)*Math.cos(i*TAU/72)).addScaledVector(north,Math.sin(angle)*Math.sin(i*TAU/72)).multiplyScalar(1.022));ring.geometry.dispose();ring.geometry=new THREE.BufferGeometry().setFromPoints(points);pin.position.copy(vector(lon,lat,1.025));billboard.position.copy(vector(lon,lat,1.036));}
   function applyMotion(){for(const mover of movers){const t=(elapsed*.35+mover.phase)%1;if(mover.type==='rise')mover.object.position.set(mover.x+Math.sin(t*TAU)*.025,.07+t*.54,.07);else if(mover.type==='rain')mover.object.position.set(mover.x,.56-t*.49,.10);else if(mover.type==='path'){const scaled=t*(mover.path.length-1),index=Math.min(mover.path.length-2,Math.floor(scaled));mover.object.position.lerpVectors(mover.path[index],mover.path[index+1],scaled-index);}else if(mover.type==='orographic-rain')mover.object.position.set(mover.x,.77-t*.33,.16);else if(mover.type==='surface-pulse'){mover.object.scale.setScalar(.75+t*.6);mover.object.material.opacity=.25+(1-t)*.55;}else if(mover.type==='wave'){mover.object.scale.x=.09+t*.07;mover.object.scale.y=.025+t*.025;mover.object.material.opacity=.25+(1-t)*.65;}else mover.object.position.set(-.45+t*.50,.15+Math.sin(t*Math.PI)*.08,.09);}}
-  function canAnimate(){return enabled&&!current?.solar&&playing&&following&&movers.length>0&&!reduced.matches&&!document.hidden;}
+  function canAnimate(){return enabled&&!current?.solar&&!processModel&&playing&&following&&movers.length>0&&!reduced.matches&&!document.hidden;}
   function tick(now){animation=0;if(!canAnimate()){lastFrame=0;return;}if(lastFrame)elapsed+=Math.min(.06,Math.max(0,(now-lastFrame)/1000));lastFrame=now;applyMotion();requestDraw?.();animation=requestAnimationFrame(tick);}
   function updateAnimation(){if(!canAnimate()){if(animation)cancelAnimationFrame(animation);animation=0;lastFrame=0;}else if(!animation)animation=requestAnimationFrame(tick);}
   function seek(index){if(index<0||index>=sequence.length)return;onSeek?.(index,sequence[index]);}
@@ -174,18 +214,21 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   function updateControls(){const count=sequence.length||current?.stepCount||1,index=sequence.length?sequenceIndex:Number.isInteger(current?.stepIndex)?current.stepIndex:0;$('narration-scene-count').textContent='第 '+(index+1)+' / '+count+' 幕';$('narration-previous').disabled=!onSeek||!sequence.length||index<=0;$('narration-next').disabled=!onSeek||!sequence.length||index>=count-1;const follow=$('narration-follow');follow.setAttribute('aria-pressed',String(following));follow.textContent=following?'跟随中':'回到当前讲解';follow.title=following?'拖动地球可以自由观察':'回到当前旁白正在说明的位置';}
   function updateText(){const key=[current?.title,current?.lookAt,current?.explain,current?.focus?.label,note].join('|');if(key!==uiKey){uiKey=key;$('narration-scene-title').textContent=current.title||'跟着旁白观察';$('narration-look-at').textContent=current.lookAt||current.focus.label||'当前高亮位置';$('narration-scene-explanation').textContent=current.explain||note;tag.querySelector('strong').textContent=current.focus.label||current.lookAt||'当前看点';tag.querySelector('span').textContent=note;queueTeachingFocus(narrationTeachingFocus(current));}host.dataset.sceneId=current.id;host.dataset.effect=current.effect||'location';host.dataset.renderEffect=renderEffect;host.dataset.playing=String(playing);host.dataset.following=String(following);updateControls();}
   function setScenes(scenes,index=0){const next=Array.isArray(scenes)?scenes:[],ids=next.map(scene=>scene.id).join('|'),oldIds=sequence.map(scene=>scene.id).join('|'),oldIndex=sequenceIndex,oldBegin=clamp(oldIndex-2,0,Math.max(0,sequence.length-5));sequence=next;sequenceIndex=clamp(Number.isInteger(index)?index:0,0,Math.max(0,next.length-1));const begin=clamp(sequenceIndex-2,0,Math.max(0,next.length-5));if(ids!==oldIds||begin!==oldBegin)renderSteps();else if(oldIndex!==sequenceIndex){for(const button of $('narration-scene-steps').children)button.setAttribute('aria-current',Number(button.dataset.sceneIndex)===sequenceIndex?'step':'false');updateControls();}requestDraw?.();}
-  function setScene(scene,{playing:nextPlaying=false,following:nextFollowing=true}={}){
+  function setScene(scene,{playing:nextPlaying=false,following:nextFollowing=true,...clock}={}){
     if(!scene||!Number.isFinite(scene.focus?.lon)||!Number.isFinite(scene.focus?.lat)){clear();return;}
-    const id=String(scene.id||'narration-scene'),changed=!current||id!==current.id;current={...scene,id,focus:{...scene.focus}};enabled=true;playing=!!nextPlaying;following=!!nextFollowing;root.visible=!current.solar;host.hidden=false;card.hidden=false;host.dataset.enabled='true';document.body.classList.add('has-narration-stage');globeRoot.classList.add('has-narration-stage');
+    const id=String(scene.id||'narration-scene'),changed=!current||id!==current.id;current={...scene,id,focus:{...scene.focus}};playback={...playback,...clock,playing:nextPlaying,following:nextFollowing};enabled=true;playing=!!nextPlaying;following=!!nextFollowing;root.visible=!current.solar;host.hidden=false;card.hidden=false;host.dataset.enabled='true';document.body.classList.add('has-narration-stage');globeRoot.classList.add('has-narration-stage');
     if(changed){
-      disposeEffect();elapsed=0;lastFrame=0;
-      if(current.solar){renderEffect='solar';environmentDiagram=null;note='日地运动几何示意 · 语音时间控制演示进度';}
+      disposeEffect();host.dataset.processLabels='';elapsed=0;lastFrame=0;
+      if(current.solar){processModel=null;processRenderer.clear();renderEffect='solar';environmentDiagram=null;note='日地运动几何示意 · 语音时间控制演示进度';}
       else{updateRing();buildEffect();}
       uiKey='';if(sequence.length){const index=sequence.findIndex(item=>String(item.id)===current.id);if(index>=0)sequenceIndex=index;}renderSteps();
     }
-    updateText();updateAnimation();requestDraw?.();
+    host.dataset.process=String(!!processModel);card.dataset.process=String(!!processModel);diagramButton.hidden=!processModel;
+    card.querySelector('.narration-explain>span').textContent=processModel?'为什么':'抓住这点';
+    document.body.classList.toggle('has-environment-process',!!processModel);
+    updateText();if(processModel)updateProcessView();updateAnimation();requestDraw?.();
   }
-  function clear(){enabled=false;playing=false;current=null;environmentDiagram=null;renderEffect='location';anchorVisible=false;cardRect=null;tagRect=null;cueSpecs=[];cueState=[];hideCues();root.visible=false;host.hidden=true;card.hidden=true;host.dataset.enabled='false';host.dataset.playing='false';host.dataset.anchorVisible='false';tag.hidden=true;connector.style.display='none';document.body.classList.remove('has-narration-stage');globeRoot.classList.remove('has-narration-stage');updateAnimation();requestDraw?.();}
+  function clear(){enabled=false;playing=false;current=null;processModel=null;processRenderer.clear();host.dataset.process='false';document.body.classList.remove('has-environment-process');environmentDiagram=null;renderEffect='location';anchorVisible=false;cardRect=null;tagRect=null;cueSpecs=[];cueState=[];hideCues();root.visible=false;host.hidden=true;card.hidden=true;host.dataset.enabled='false';host.dataset.playing='false';host.dataset.anchorVisible='false';tag.hidden=true;connector.style.display='none';document.body.classList.remove('has-narration-stage');globeRoot.classList.remove('has-narration-stage');updateAnimation();requestDraw?.();}
   function project(position){const world=position.clone().applyMatrix4(globe.matrixWorld),normal=world.clone().normalize(),toward=camera.position.clone().sub(world).normalize(),screen=world.project(camera);return {x:(screen.x+1)*globeRoot.clientWidth/2,y:(1-screen.y)*globeRoot.clientHeight/2,front:normal.dot(toward)};}
   function visibleRect(selector){const n=document.querySelector(selector);if(!n||n.hidden)return null;const style=typeof getComputedStyle==='function'?getComputedStyle(n):null;if(style&&(style.display==='none'||style.visibility==='hidden'))return null;if(n.id==='guide-controls-panel'&&!n.closest('details')?.open)return null;const r=n.getBoundingClientRect();return r.width&&r.height?r:null;}
   function hideCues(){cueConnector.style.display='none';for(const node of cueNodes){node.label.hidden=true;node.line.style.display='none';node.dot.style.display='none';}for(const state of cueState){state.visible=false;state.rect=null;}}
@@ -215,8 +258,13 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
     cardRect=candidates.map(r=>rect(clamp(r.left,6,Math.max(6,w-r.width-6)),clamp(r.top,6,Math.max(6,h-r.height-6)),r.width,r.height)).sort((a,b)=>cost(a)-cost(b))[0];card.style.left=cardRect.left+'px';card.style.top=cardRect.top+'px';globeRoot.style.setProperty('--narration-stage-card-top',cardRect.top+'px');globeRoot.style.setProperty('--narration-stage-card-bottom',cardRect.bottom+'px');
     }
     tag.hidden=true;connector.style.display='none';tagRect=null;if(!anchorVisible)return;
-    const tagWidth=narrow?154:200;tag.style.maxWidth=tagWidth+'px';tag.hidden=false;const tr=tag.getBoundingClientRect(),tw=tr.width||tagWidth,th=tr.height||55,otherTags=[...document.querySelectorAll('.globe-guide-label:not([hidden]),.geo-orientation-label:not([hidden])')].map(n=>local(n.getBoundingClientRect()));
-    const tagCandidates=[[targetPoint.x+40,targetPoint.y-65],[targetPoint.x-tw-40,targetPoint.y-65],[targetPoint.x+35,targetPoint.y+25],[targetPoint.x-tw-35,targetPoint.y+25],[targetPoint.x-tw/2,targetPoint.y+65]].map(([x,y])=>rect(x,y,tw,th));
+    const tagWidth=processModel?(narrow?155:205):(narrow?154:200);tag.style.maxWidth=tagWidth+'px';tag.hidden=false;const tr=tag.getBoundingClientRect(),tw=tr.width||tagWidth,th=tr.height||55,otherTags=[...document.querySelectorAll('.globe-guide-label:not([hidden]),.geo-orientation-label:not([hidden])')].map(n=>local(n.getBoundingClientRect()));
+    let tagPositions=[[targetPoint.x+40,targetPoint.y-65],[targetPoint.x-tw-40,targetPoint.y-65],[targetPoint.x+35,targetPoint.y+25],[targetPoint.x-tw-35,targetPoint.y+25],[targetPoint.x-tw/2,targetPoint.y+65]];
+    if(processModel){
+      const center=new THREE.Vector3().project(camera),radius=h/(camera.top-camera.bottom),cx=(center.x+1)*w/2,cy=(1-center.y)*h/2;
+      tagPositions=[[cx+radius+14,anchorPoint.y-th/2],[cx-radius-tw-14,anchorPoint.y-th/2],[anchorPoint.x-tw/2,cy+radius+8],[anchorPoint.x-tw/2,anchorPoint.y+processPixels*.52+12]];
+    }
+    const tagCandidates=tagPositions.map(([x,y])=>rect(x,y,tw,th));
     const blocked=[...blockers,cardRect],safe=r=>r.left>6&&r.right<w-6&&r.top>6&&r.bottom<h-6&&!blocked.some(b=>intersectArea(r,b)>0);let chosen=tagCandidates.find(r=>safe(r)&&!otherTags.some(b=>intersectArea(r,b)>0));
     // A spoken current point has priority over a passive continent/reference
     // label. Never cover reading cards or controls to make a label fit.
@@ -229,8 +277,11 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
       root.visible=false;anchorVisible=false;layout({x:0,y:0},{x:0,y:0});
       $('narration-scene-status').textContent=note;host.dataset.anchorVisible='false';return;
     }
-    const inverse=globe.getWorldQuaternion(new THREE.Quaternion()).invert();billboard.quaternion.copy(inverse);billboard.scale.setScalar((camera.top-camera.bottom)/h*(w<=760?68:92));billboard.updateMatrixWorld(true);const anchor=project(vector(current.focus.lon,current.focus.lat,1.025));anchorVisible=anchor.front>.13&&anchor.x>0&&anchor.x<w&&anchor.y>0&&anchor.y<h;billboard.visible=anchorVisible;worldEffects.visible=anchorVisible;for(const mark of surfaceMarks)mark.object.visible=project(vector(mark.lon,mark.lat,1.035)).front>.13;ring.visible=anchorVisible;pin.visible=anchorVisible;const localTarget=targetOffset.clone().applyMatrix4(billboard.matrix),target=project(localTarget);layout(anchor,target);$('narration-scene-status').textContent=!following?'自由观察中 · 可回到当前讲解':!anchorVisible?'正在定位当前看点…':note;host.dataset.anchorVisible=String(anchorVisible);
+    if(processModel){processModel=resolveEnvironmentProcess(current,playback);processRenderer.update(playback);updateProcessView();}
+    const inverse=globe.getWorldQuaternion(new THREE.Quaternion()).invert();billboard.quaternion.copy(inverse);
+    processPixels=clamp(2*h/(camera.top-camera.bottom)*.52,105,190)/1.88;
+    billboard.scale.setScalar((camera.top-camera.bottom)/h*(processModel?processPixels:(w<=760?68:92)));billboard.updateMatrixWorld(true);const anchor=project(vector(current.focus.lon,current.focus.lat,1.025));anchorVisible=anchor.front>.13&&anchor.x>0&&anchor.x<w&&anchor.y>0&&anchor.y<h;billboard.visible=anchorVisible;worldEffects.visible=anchorVisible;for(const mark of surfaceMarks)mark.object.visible=project(vector(mark.lon,mark.lat,1.035)).front>.13;ring.visible=anchorVisible;pin.visible=anchorVisible;const localTarget=targetOffset.clone().applyMatrix4(billboard.matrix),target=project(localTarget);layout(anchor,processModel?anchor:target);$('narration-scene-status').textContent=!following?'自由观察中 · 可回到当前讲解':!anchorVisible?'正在定位当前看点…':note;host.dataset.anchorVisible=String(anchorVisible);
   }
   $('narration-follow').onclick=()=>{following=!following;updateText();updateAnimation();onFollow?.(following);requestDraw?.();};$('narration-previous').onclick=()=>seek(sequenceIndex-1);$('narration-next').onclick=()=>seek(sequenceIndex+1);reduced.addEventListener?.('change',updateAnimation);document.addEventListener('visibilitychange',updateAnimation);
-  return {setScene,setScenes,clear,beforeRender,getState:()=>({enabled,id:current?.id||null,effect:current?.effect||null,renderEffect,environmentDiagram:environmentDiagram?{...environmentDiagram}:null,motionMarkers:movers.length,surfaceReferences:surfaceMarks.map(mark=>({lon:mark.lon,lat:mark.lat,visible:mark.object.visible})),playing,following,anchorVisible,stepIndex:sequence.length?sequenceIndex:current?.stepIndex||0,stepCount:sequence.length||current?.stepCount||0,phase:current?.phase??null,focus:current?.focus?{...current.focus}:null,cardRect:cardRect?{...cardRect}:null,tagRect:tagRect?{...tagRect}:null,labels:cueState.map(state=>({...state,rect:state.rect?{...state.rect}:null})),animated:canAnimate(),elapsed,effectObjectCount:billboard.children.length+worldEffects.children.length,note})};
+  return {setScene,setScenes,clear,beforeRender,setPlayback(clock){playback={...playback,...clock};},hasAudioMotion:()=>!!processModel&&enabled,getState:()=>({enabled,id:current?.id||null,effect:current?.effect||null,renderEffect,process:processModel?processRenderer.getState():null,environmentDiagram:environmentDiagram?{...environmentDiagram}:null,motionMarkers:movers.length,surfaceReferences:surfaceMarks.map(mark=>({lon:mark.lon,lat:mark.lat,visible:mark.object.visible})),playing,following,anchorVisible,stepIndex:sequence.length?sequenceIndex:current?.stepIndex||0,stepCount:sequence.length||current?.stepCount||0,phase:current?.phase??null,focus:current?.focus?{...current.focus}:null,cardRect:cardRect?{...cardRect}:null,tagRect:tagRect?{...tagRect}:null,labels:cueState.map(state=>({...state,rect:state.rect?{...state.rect}:null})),animated:canAnimate(),elapsed,effectObjectCount:billboard.children.length+worldEffects.children.length,note})};
 }
