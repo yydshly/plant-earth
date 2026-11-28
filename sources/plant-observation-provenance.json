@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-28",
+  "purposeZh": "说明植物课程中跟随旁白的器官高亮、环境提示和地理定位的来源与边界。",
+  "scope": {
+    "plantChapterCount": 144,
+    "mainNarrationSceneCount": 1999,
+    "namedOrganSceneCount": 832,
+    "environmentCueSceneCount": 905,
+    "agricultureClassChapterCount": 13,
+    "biodiversityClassChapterCount": 44,
+    "classroomLiteralCueCount": 689,
+    "existingUniqueRecordingCount": 449,
+    "mainClockChecks": 3998,
+    "countMeaningZh": "场景和提示由原有录音讲稿的字面词语生成。器官命名场景不等于拥有独立几何部位的场景；模型未绘制的部位必须明确保留缺项，不可用整株高亮冒充精确器官定位。"
+  },
+  "narrationAndGeography": {
+    "transcriptsChanged": false,
+    "recordingsChanged": false,
+    "providerCuesChanged": false,
+    "plantAndRegionDataChanged": false,
+    "reviewedNarrationSha256": "04a5af1d24f9f651bbd06ea2ab3b570c02bb5735e044de461c50d3270a04c298",
+    "clockZh": "原字幕句段采用既有提供方时点。句段内部器官与环境提示按UTF-16文字位置估算，不是新生成的逐词强制对齐；暂停和跳回由同一录音时间重建。相邻一个字的提示合并，避免同一句的连续器官名快速闪动。",
+    "locationZh": "普通植物讲解继承当前原有beat中的经纬度；分类与独立植物课堂继承已审核案例。器官或适应机制不能自行生成新地点、完整分布范围或适生范围。"
+  },
+  "interpretationRules": [
+    "只在讲稿实际提到器官后选择该器官；否定词和棉花、花生、西兰花等植物名称不能误当作正在介绍花。",
+    "叶、茎和根的部位从模型构造时明确标注的几何读取；不依据颜色、高度或包围盒位置猜测解剖身份。",
+    "环境提示复用当前原文分句。没有被讲到的形态作用不补成因果关系；扇形叶、针叶或储水结构都不能单独推出全球适生区。",
+    "马铃薯块茎、姜和莲的根茎、球茎属于不同形式的茎；储藏根与其分开。香蕉等叶鞘组成的假茎另列，鳞茎不整体当作普通根。",
+    "银杏种子及肉质种皮不能标成真正果实；裸子植物不套用被子植物的花果标签。禾本科完整谷粒按颖果表达，不能把外部整粒高亮当作内部种子剖示。",
+    "蕨类和石松类保留孢子相关结构，不生成花、果实或种子的高亮；苔藓相关叶状、茎状结构与真正根区模型分开。",
+    "棉花外露纤维使用独立纤维标签，不因其长在种子表面就把纤维球当作可见种子本体。",
+    "讲稿明确对照另一种植物或另一类群时，清除当前植物的器官动作，不把马铃薯的块茎套给木薯、莲的根茎套给芋，也不把银杏对照的被子植物种子套给银杏。香荚兰病害分句中的集合说法不生成地下根茎。",
+    "落叶、储水、吸水和光合的简化动作只取自同时说到对应器官的原文分句，否定或不能据此推出的说法不启动这些动作。",
+    "地下器官、花果和不同发育阶段可能并置，比例可放大。教学模型不是当前地区的现场植株或解剖测量。"
+  ],
+  "geometryExtensions": {
+    "teachingRoots": {
+      "optInOnly": true,
+      "existingExplicitRootGeometryHasPriority": true,
+      "labelZh": "根系·功能示意",
+      "rootSchematicNoteZh": "只在原录音明确提到根而原模型没有根部时，按需补充通用功能示意。它不表示该物种真实根型、根深、分枝结构、数量或尺度，不是地下实测。苔藓类排除；附生植物使用暴露在空气中的根，不套入土壤根区。"
+    },
+    "focusedStructuresZh": "杏仁补充花与分离种仁；胡萝卜补充复伞形花序。器官可跨发育阶段并置，分离种仁不等同果实外表，均不表示同株同时出现或同一比例。",
+    "remainingGapsZh": "未绘制的种子内部、花或根茎等结构继续明确标为未单独展示，不能把整株发亮当作这些部位已经精确绘制。"
+  },
+  "sourceInheritanceZh": "各植物与地区的具体环境解释继续使用data.js中既有chapter.sources、classroomNarration.sources、biodiversityNarration.sources和地区资料；本轮不修改这些事实、数值、出处或录音。下列一手资料用于复核器官类别与容易误读的结构边界。",
+  "sources": [
+    {
+      "title": "Oregon State University Extension · Vegetative plant parts",
+      "url": "https://extension.oregonstate.edu/catalog/em-9904-vegetative-plant-parts",
+      "supportsZh": "根、茎、叶的结构与功能类别，储藏根与地下茎的区别，马铃薯块茎及鳞茎的结构含义。花椰菜花球不直接当作开放花朵。"
+    },
+    {
+      "title": "Royal Botanic Gardens, Kew · Ginkgo biloba species profile",
+      "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:262125-1/general-information",
+      "supportsZh": "银杏扇形叶及具有肉质外层的种子描述；用种子名称组织高亮，避免把外观相似直接等同被子植物果实。"
+    },
+    {
+      "title": "Singapore National Parks Board · Is it a Fern? Double Con-fern!",
+      "url": "https://www.nparks.gov.sg/publications-resources/articles/is-it-a-fern--double-con-fern!",
+      "supportsZh": "蕨叶及孢子结构、蕨类没有花；结构名与被子植物的花果分开。"
+    },
+    {
+      "title": "Australian National Botanic Gardens / CANBR · What is a bryophyte?",
+      "url": "https://www.cpbr.gov.au/bryophyte/what-is-bryophyte.html",
+      "supportsZh": "苔藓、地钱与角苔的叶状体、生殖结构及孢子繁殖；不把假根当作维管植物的真根。"
+    }
+  ],
+  "validationBoundaryZh": "脚本验证文字锚点、录音不变、时钟回看、分类边界与地理继承；器官几何是否足够清楚以及首次使用者是否理解，仍需画面抽查与成人反馈。"
+}

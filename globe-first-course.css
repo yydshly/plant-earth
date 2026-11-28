@@ -72,3 +72,8 @@
  #global-evidence[data-globe-course=true] #global-map{left:10px!important;right:10px!important;bottom:calc(var(--course-dock-height,140px) + 22px)!important}
  #global-evidence[data-globe-course=true][data-course-detail=true] #global-map{left:10px!important;bottom:calc(var(--course-dock-height,140px) + var(--course-detail-height,24dvh) + 34px)!important}
 }
+.plant-observation-guide{display:grid;gap:3px;margin:0 0 7px;padding:5px 0 8px;border-bottom:1px solid #607870;line-height:1.6}
+.plant-observation-guide[hidden]{display:none!important}
+.plant-observation-guide>strong{color:#f1dfab;font-size:12px}
+.plant-observation-guide>span{color:#d5e0d5;font-size:11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:760px){.plant-observation-guide{margin-bottom:5px;padding-bottom:5px}.plant-observation-guide>strong{font-size:11px}.plant-observation-guide>span{font-size:10px}}

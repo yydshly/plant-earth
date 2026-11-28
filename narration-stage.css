@@ -52,3 +52,28 @@ body.is-learning-flat-map.has-environment-process #narration-stage>.narration-co
   body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-content,
   body.is-learning.has-environment-process #learning-journey:not(.learn-collapsed) #learn-view{min-height:0!important}
 }
+body.is-learning.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look,body.is-learning.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-explain{display:block!important;grid-column:1/-1;margin:1px 0;font-size:11px;line-height:1.6}
+body.is-learning.has-plant-observation #imm-player .narration-look>strong{font-size:12px;white-space:normal}
+body.is-learning.has-plant-observation #imm-player .narration-look>span,body.is-learning.has-plant-observation #imm-player .narration-explain>span:first-child{display:inline!important;font-size:10px;margin-right:6px;color:#aac8b9}
+body.has-plant-observation .narration-effect-label[data-tone=active]{max-width:180px;border-color:#f1d28c;color:#fff0be;background:#263e32f5;font-weight:600}
+body.has-plant-observation #narration-point-label span{font-size:9px}
+body.has-plant-observation #globe-guide-labels,body.has-plant-observation #map-labels{opacity:.25}
+@media(max-width:760px){body.is-learning.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look,body.is-learning.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-explain{font-size:10px;max-height:3.2em;overflow:hidden}body.is-learning.has-plant-observation #imm-player #narration-scene-card.narration-details-open .narration-explain{max-height:none}body.is-learning.has-plant-observation #imm-player .narration-look>strong{font-size:11px}}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true]{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:auto;max-width:none;margin:0 0 7px;padding:0 0 7px;border:0;border-bottom:1px solid #54706a;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-scene-heading{display:flex;align-items:center;gap:7px;min-width:0}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-scene-heading>strong{font-size:13px;flex:1;min-width:0}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-scene-heading>span{font-size:10px;white-space:nowrap}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-details-toggle{display:block}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look,body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-explain{display:block;grid-column:1/-1;margin:1px 0;font-size:11px;line-height:1.6}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] #narration-scene-status,body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] #narration-scene-steps{display:none}
+@media(max-width:760px){body.has-plant-observation #imm-player #narration-scene-card[data-docked=true]{grid-template-columns:minmax(0,1fr)}body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look,body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-explain{max-height:3.2em;overflow:hidden}body.has-plant-observation #imm-player #narration-scene-card[data-docked=true].narration-details-open .narration-explain{max-height:none}}
+body.has-plant-observation #imm-player{padding:10px 13px 8px}
+body.has-plant-observation #imm-player #imm-caption{font-size:13px;line-height:1.65;min-height:0;max-height:3.5em;overflow:auto}
+body.has-plant-observation #imm-player #imm-audio-status{font-size:9px}
+body.has-plant-observation #imm-player .imm-timeline{margin:7px 0}
+body.has-plant-observation #imm-player .imm-play-buttons button{min-height:30px;font-size:11px;padding:5px 9px}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-scene-controls{grid-column:2;grid-row:1;margin:0;gap:4px}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] button{font-size:11px;min-height:30px;padding:4px 8px}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look>strong{display:inline;font-size:12px;white-space:normal}
+body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-look>span,body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-explain>span:first-child{display:inline;margin-right:6px;font-size:10px;color:#aac8b9}
+@media(max-width:760px){body.has-plant-observation #imm-player #narration-scene-card[data-docked=true] .narration-scene-controls{grid-column:1;grid-row:auto;justify-content:flex-end}}

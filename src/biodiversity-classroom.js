@@ -3,19 +3,25 @@ import {createClassIntroPlayer} from './class-intro-player.js';
 import {renderMiniaturePreview} from './plant-miniatures.js';
 import {readBiodiversityProgress,markBiodiversityViewed,saveBiodiversityAnswer,biodiversityProgress} from './biodiversity-model.js';
 import {evidenceRegion,renderRegionalEvidence} from './regional-evidence-view.js';
+import {plantCourseObservation} from './plant-course-clock.js';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const STEPS=['认识形态','环境机制','地区证据','想一想'];
 const text=value=>Array.isArray(value)?value.map(text).join(' '):typeof value==='string'?value:'';
 export function createBiodiversityClassroom({container,playerContainer,crops,narrationPack,regionalData,getCurrentCropId,onExplore,onProgress,onContinue,onPlayingChange,onScene,onLectureComplete}){
   const byId=new Map(BIODIVERSITY_COURSES.map(c=>[c.id,c])),pathFor=id=>BIODIVERSITY_PATHS.find(p=>p.id===id),idsFor=p=>p?.courseIds||p?.cropIds||[];
-  let view='home',cropId=null,pathId=null,step=0,following=true,lectureStatus='',active=true,destroyed=false;
+  let view='home',cropId=null,pathId=null,step=0,following=true,lectureStatus='',active=true,destroyed=false,rendering=false,reportingObservation=false,lastObservation=null;
   const lectureOrder=BIODIVERSITY_PATHS.flatMap(p=>idsFor(p)).filter(id=>byId.has(id));
   const header=el('div',null,'bio-header'),audioHost=el('div',null,'bio-audio-host'),content=el('div',null,'bio-content');if(playerContainer){container.replaceChildren(header,content);playerContainer.append(audioHost);}else container.replaceChildren(header,audioHost,content);
   audioHost.setAttribute('role','region');audioHost.setAttribute('aria-label','植物课程配音与字幕');
   const syncPlayerVisibility=()=>{audioHost.hidden=!active||view!=='lesson'||!byId.has(cropId)||step===3;};
   const pack={...narrationPack,chapters:(narrationPack?.chapters||[]).map(c=>({...c,classId:c.cropId}))};
-  const intro=createClassIntroPlayer({container:audioHost,pack,labels:{listen:'听植物课程',pause:'暂停植物课程',resume:'继续植物课程',seek:'植物课程音频进度',rate:'植物课程语速',note:'MiniMax 配音 · 形态、机制、地区证据与地球同步。可暂停阅读或切步骤跳听。',sentenceCaptions:true},onPlayingChange,onEnded:result=>{
+  const narrationRecords=new Map((pack.manifest?.chapters||[]).map(record=>[record.id,record]));
+  const intro=createClassIntroPlayer({container:audioHost,pack,labels:{listen:'听植物课程',pause:'暂停植物课程',resume:'继续植物课程',seek:'植物课程音频进度',rate:'植物课程语速',note:'MiniMax 配音 · 形态、机制、地区证据与地球同步。可暂停阅读或切步骤跳听。',sentenceCaptions:true},onPlayingChange,onPosition:position=>{
+    if(destroyed||rendering||reportingObservation||view!=='lesson'||step>=3||position.chapter?.cropId!==cropId||position.step!==step)return;
+    lastObservation=plantCourseObservation(position,narrationRecords.get(position.chapter.id),{plantId:cropId});
+    reportingObservation=true;try{emitCurrentScene();}finally{reportingObservation=false;}
+  },onEnded:result=>{
     if(view!=='lesson'||result.classId!==cropId)return;
     if(result.userInitiated&&result.autoContinue&&onLectureComplete?.({courseScope:'biodiversity',cropId,regionId:byId.get(cropId)?.regionId,beforeNext:true})===true)return;
     if(result.userInitiated&&result.autoContinue&&continueLecture({automatic:true}))return;
@@ -74,8 +80,11 @@ export function createBiodiversityClassroom({container,playerContainer,crops,nar
     if(step===3)renderQuestion(body,c);content.append(body);
     const nav=el('div',null,'classroom-lesson-nav'),back=button('上一步',()=>selectStep(step-1));back.disabled=step===0;nav.append(back);if(step<3)nav.append(button('下一步：'+STEPS[step+1],()=>selectStep(step+1),'classroom-primary'));else nav.append(button('接着看这个植物的真实地图',()=>{intro.pause();onContinue?.({courseScope:'biodiversity',cropId:c.id,regionId:c.regionId});},'classroom-primary'));if(step===3&&nextLectureId())nav.append(button('下一课并播放：'+byId.get(nextLectureId()).name,()=>continueLecture(),'classroom-next-lecture'));content.append(nav);sources(content,c.sources);
   }
-  function render(){if(destroyed)return;header.replaceChildren();content.replaceChildren();container.dataset.view=view;container.dataset.cropId=cropId||'';container.dataset.lessonStep=String(step);if(view==='home')renderHome();else if(view==='path')renderPath();else renderLesson();syncPlayerVisibility();
-    const c=view==='lesson'?byId.get(cropId):null;if(!c){onScene?.(null);return;}const beat=narrationPack?.chapters?.find(ch=>ch.cropId===c.id)?.beats?.[Math.min(step,2)];onScene?.({scope:'biodiversity',classId:'bio-'+c.id,cropId:c.id,step,title:c.name+' · '+STEPS[step],text:step===3?c.question.prompt:beat?.text||[c.definition+' '+text(c.organs),text(c.environment)+' '+text(c.adaptations),c.caseText||c.regionExplanation||'查看地区的逐月气候、土壤与水源资料。'][step],representativeIds:[c.id],regionId:c.regionId,action:step<3?beat?.action||{kind:['morphology','environment','region'][step],regionId:c.regionId}:{kind:'question',regionId:c.regionId},following});
+  function emitCurrentScene(){
+    const c=view==='lesson'?byId.get(cropId):null;if(!c){onScene?.(null);return;}const chapter=narrationPack?.chapters?.find(ch=>ch.cropId===c.id),beat=chapter?.beats?.[Math.min(step,2)],observation=step<3&&lastObservation?.chapterId===chapter?.id&&lastObservation.step===step?lastObservation:null;
+    onScene?.({scope:'biodiversity',classId:'bio-'+c.id,cropId:c.id,step,title:c.name+' · '+STEPS[step],text:step===3?c.question.prompt:beat?.text||[c.definition+' '+text(c.organs),text(c.environment)+' '+text(c.adaptations),c.caseText||c.regionExplanation||'查看地区的逐月气候、土壤与水源资料。'][step],representativeIds:[c.id],regionId:c.regionId,action:step<3?beat?.action||{kind:['morphology','environment','region'][step],regionId:c.regionId}:{kind:'question',regionId:c.regionId},following,...(observation?{observation}:{})});
+  }
+  function render(){if(destroyed||rendering)return;rendering=true;try{header.replaceChildren();content.replaceChildren();container.dataset.view=view;container.dataset.cropId=cropId||'';container.dataset.lessonStep=String(step);if(view==='home')renderHome();else if(view==='path')renderPath();else renderLesson();syncPlayerVisibility();emitCurrentScene();}finally{rendering=false;}
   }
   render();
   return {showHome:()=>go({view:'home'}),showClass:id=>go({view:'lesson',cropId:id}),restoreUI:loc=>go(loc,{notify:false,focus:false}),getUIState:location,selectStep,pause:()=>intro.pause(),play:playCurrentCourse,playCurrentCourse,cancelContinuation:()=>intro.cancelContinuation(),

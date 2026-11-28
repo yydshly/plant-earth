@@ -6,6 +6,7 @@ import {createClassIntroPlayer} from './class-intro-player.js';
 import {mountClassQuiz} from './crop-class-quiz.js';
 import {classCheckFor,getClassCheckProgress} from './crop-class-checks.js';
 import {readClassCheckAnswers,saveClassCheckAnswer} from './class-check-store.js';
+import {plantCourseObservation} from './plant-course-clock.js';
 
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const STEPS=['认识用途','辨认器官','比较代表','想一想'];
@@ -30,7 +31,8 @@ export function createCropClassroom({container,playerContainer,crops,narrationPa
   let progress={};try{progress=JSON.parse(localStorage.getItem(STORAGE)||'{}');}catch{}
   const state=createClassroomState({progress});
   let view='home',pathId=null,classId=null,step=0,lastLessonClassId=null,quiz=null,answers=readClassCheckAnswers(),lectureStatus='';
-  let spokenClassId=null,spokenStep=null,spokenPlantId=null,lastPositionKey=null,reportingSpoken=false,rendering=false,active=true,destroyed=false;
+  let spokenClassId=null,spokenStep=null,spokenPlantId=null,lastPositionKey=null,lastObservation=null,reportingSpoken=false,rendering=false,active=true,destroyed=false;
+  const narrationRecords=new Map((narrationPack?.manifest?.chapters||[]).map(record=>[record.id,record]));
   const lectureOrder=CROP_LEARNING_PATHS.flatMap(path=>path.classIds).filter(id=>CROP_CLASSES.some(c=>c.id===id));
   const classById=id=>CROP_CLASSES.find(c=>c.id===id);
   const pathById=id=>CROP_LEARNING_PATHS.find(p=>p.id===id);
@@ -49,12 +51,13 @@ export function createCropClassroom({container,playerContainer,crops,narrationPa
     // A paused scrub must still match the caption, but a pause or repaint at
     // the same character must not reclaim a plant the user selected manually.
     const positionKey=c.id+':'+step+':'+position.characterOffset,moved=positionKey!==lastPositionKey;lastPositionKey=positionKey;
-    if(!position.playing&&!moved)return;
-    const selected=spokenClassRepresentative({chapter:position.chapter,characterOffset:position.characterOffset,step,representativeIds:c.representativeIds,plants:byId});
-    if(spokenClassId===c.id&&spokenStep===step&&spokenPlantId===selected)return;
-    const hadSpoken=spokenClassId===c.id&&spokenStep===step&&!!spokenPlantId;
-    spokenClassId=c.id;spokenStep=step;spokenPlantId=selected;
-    if(!selected&&!hadSpoken)return;
+    if(position.playing||moved){
+      spokenPlantId=spokenClassRepresentative({chapter:position.chapter,characterOffset:position.characterOffset,step,representativeIds:c.representativeIds,plants:byId});
+      spokenClassId=c.id;spokenStep=step;
+    }
+    lastObservation=plantCourseObservation(position,narrationRecords.get(position.chapter.id),{plantId:spokenPlantId});
+    // Emit the clock even if the representative stays the same. The receiver
+    // can update an organ highlight without replacing controls or map anchors.
     reportingSpoken=true;try{emitCurrentScene();}finally{reportingSpoken=false;}
   },onEnded:result=>{
     if(view!=='lesson'||result.classId!==classId)return;
@@ -176,7 +179,8 @@ export function createCropClassroom({container,playerContainer,crops,narrationPa
       c.environment+' '+c.compareQuestion,
       '先做一个判断，再结合反馈核对；可以改选。'+(question?question.prompt+' '+question.nextHint:'')
     ][step];
-    onScene?.({classId:c.id,step,title:c.group+' · '+STEPS[step],text,representativeIds:[...c.representativeIds],...(step<3&&spokenPlantId?{spokenPlantId}:{})});
+    const observation=step<3&&lastObservation?.chapterId===narrationPack?.chapters?.find(ch=>ch.classId===c.id)?.id&&lastObservation.step===step?lastObservation:null;
+    onScene?.({classId:c.id,step,title:c.group+' · '+STEPS[step],text,representativeIds:[...c.representativeIds],...(step<3&&spokenPlantId?{spokenPlantId}:{}),...(observation?{observation}:{})});
   }
   function render(){
     if(destroyed||rendering)return;rendering=true;

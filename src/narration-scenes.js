@@ -2,6 +2,7 @@
 // These are observation tasks and process diagrams, never occurrence/range data.
 // No DOM, timers, audio or rendering state is read here. The same offset always
 // selects the same scene, including backwards seeking and replay.
+import {getPlantObservationCues,resolvePlantObservation} from './plant-observation-model.js';
 
 const row=(anchor,title,lookAt,explain,effect,phase='default',extra={})=>({anchor,title,lookAt,explain,effect,phase,...extra});
 const point=(lon,lat,label)=>({lon,lat,label});
@@ -249,13 +250,16 @@ function buildPlant(chapter,text,positions,crops){
   const result=[];
   for(const {beat,index,offset} of positions){
     const morphology=beat.shapeMode==='morphology',focus=cleanFocus({...beat,label:morphology?name+' · 结构示意，非现场记录':beat.label},chapter);
-    result.push({anchorOffset:offset,title:morphology?'先认识'+name+'的结构':'找到'+(beat.label||'讲解地区'),lookAt:morphology?'观察声音正在介绍的叶、茎、花果或其他结构。':'跟随地图找到'+(beat.label||'当前地区')+'，再比较旁白中的环境条件。',explain:morphology?'关键器官为简化示意；形态用于识别，不自动证明当地气候或完整分布。':shortText(beat.text),focus,effect:morphology?'plant':'location',phase:morphology?'identify':'region-'+index,plantId:cropId});
-    if(!morphology)continue;
-    // Subdivide only where an ORIGINAL morphology.parts label is literally
-    // spoken in this beat. Do not guess a physiological role from a shape.
-    const candidates=(chapter.morphology?.parts||[]).map(part=>({part,at:beat.text.indexOf(part)})).filter(p=>p.part&&p.at>=14&&p.at<=beat.text.length-12).sort((a,b)=>a.at-b.at);
-    let previous=0,added=0;
-    for(const {part,at} of candidates){if(at-previous<18)continue;previous=at;added++;result.push({anchorOffset:offset+at,title:'看清：'+part,lookAt:'在'+name+'结构示意里找“'+part+'”。',explain:'这是本章原文提到的识别点；图形比例经过简化，不据此推断气候适应原因。',focus,effect:'plant',phase:'identify',plantId:cropId,organ:part});if(added===2)break;}
+    const isPlant=!!chapter.crop&&chapter.crop!=='climate',parts=chapter.morphology?.parts||[];
+    const observation=isPlant?resolvePlantObservation({plantId:cropId,text:beat.text,characterOffset:0,parts}):null;
+    result.push({anchorOffset:offset,title:observation?.kind!=='overview'&&observation?observation.title:morphology?'先认识'+name+'的结构':'找到'+(beat.label||'讲解地区'),lookAt:observation?.lookAt||(morphology?'观察声音正在介绍的叶、茎、花果或其他结构。':'跟随地图找到'+(beat.label||'当前地区')+'，再比较旁白中的环境条件。'),explain:observation?.why||(morphology?'关键器官为简化示意；形态用于识别，不自动证明当地气候或完整分布。':shortText(beat.text)),focus,effect:morphology?'plant':'location',phase:morphology?'identify':'region-'+index,plantId:cropId,...observation?{plantObservation:observation}:{}});
+    if(!isPlant)continue;
+    // Every added point is literally spoken in this existing beat. Geography
+    // stays at the beat's reviewed location; a mechanism never invents a range.
+    for(const cue of getPlantObservationCues({plantId:cropId,text:beat.text,parts})){
+      if(cue.anchorOffset<2)continue;
+      result.push({anchorOffset:offset+cue.anchorOffset,title:cue.title,lookAt:cue.lookAt,explain:cue.why,focus,effect:'plant',phase:cue.kind==='environment'?'environment-'+cue.factor:'organ-'+cue.organKey,plantId:cropId,organ:cue.organLabel,plantObservation:cue});
+    }
   }
   if(!result.length)result.push({anchorOffset:0,title:chapter.title||'开始观察',lookAt:'跟随本章介绍，先找位置再看结构与条件。',explain:shortText(text),focus:cleanFocus(null,chapter),effect:'location',phase:'locate',...(crop?{plantId:cropId}:{})});
   return result;

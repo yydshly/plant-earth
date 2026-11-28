@@ -3,6 +3,7 @@ import {narrationTeachingFocus,queueTeachingFocus} from './teaching-focus.js';
 import {createCropMiniature,supportedCropIds} from './plant-miniatures.js';
 import {resolveEnvironmentProcess} from './environment-process-model.js';
 import {createEnvironmentProcessRenderer} from './environment-process-renderer.js';
+import {createPlantOrganHighlight} from './plant-organ-highlight.js';
 
 const NS='http://www.w3.org/2000/svg',TAU=Math.PI*2,Y=new THREE.Vector3(0,1,0);
 const element=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -41,6 +42,7 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   const ownedGeometries=new Set(),ownedMaterials=new Set(),movers=[],surfaceMarks=[];
   let environmentDiagram=null,renderEffect='location',current=null,enabled=false,playing=false,following=true,sequence=[],sequenceIndex=0,elapsed=0,lastFrame=0,animation=0,anchorVisible=false,cardRect=null,tagRect=null,targetOffset=new THREE.Vector3(0,.25,0),note='',uiKey='',cueSpecs=[],cueState=[];
   let processModel=null,playback={currentTime:0,sceneStartTime:0,sceneEndTime:1},processPixels=90;
+  let plantModel=null,plantHighlight=null,plantFootprint=null;
 
   const ownGeometry=g=>{ownedGeometries.add(g);return g;};
   function material(color,opacity=1){const m=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false,side:THREE.DoubleSide});ownedMaterials.add(m);return m;}
@@ -128,7 +130,7 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
       updateProcessView();return;
     }
     processRenderer.clear();
-    const effect=renderEffect,scarce=effect==='water'&&/scarce|drought|dry|缺水|干旱/.test(String(current.phase||current.id));note=EFFECT_NOTES[effect]||EFFECT_NOTES.location;targetOffset.set(0,.25,0);if(!['location','equator','hemispheres','sunlight','roots','ocean','wind','terrain'].includes(effect))soil(effect==='evaporation'||(effect==='water'&&!scarce));
+    const effect=renderEffect,scarce=effect==='water'&&/scarce|drought|dry|缺水|干旱/.test(String(current.phase||current.id));note=EFFECT_NOTES[effect]||EFFECT_NOTES.location;targetOffset.set(0,.25,0);if(!['plant','location','equator','hemispheres','sunlight','roots','ocean','wind','terrain'].includes(effect))soil(effect==='evaporation'||(effect==='water'&&!scarce));
     if(effect==='ocean')buildOcean();
     else if(effect==='wind')buildWind();
     else if(effect==='terrain')buildTerrain();
@@ -156,11 +158,12 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
       else{for(const x of [-.24,0,.24])arrow([x,1.12,.02],[x,.88,.02]);if(effect==='canopy')ellipse([.03,.80,.12],[.47,.23,1]);targetOffset.set(.03,effect==='canopy'?.80:.5,.14);}
     }else if(effect==='plant'||effect==='location'&&current.plantId){
       if(current.plantId&&supportedCropIds.includes(current.plantId)){
-        const model=createCropMiniature(current.plantId);model.name='narration-plant-'+current.plantId;model.traverse(object=>{if(!object.isMesh)return;object.renderOrder=25;const clone=m=>{const copy=m.clone();copy.depthTest=false;copy.depthWrite=false;ownedMaterials.add(copy);return copy;};object.material=Array.isArray(object.material)?object.material.map(clone):clone(object.material);});billboard.add(model);
+        const model=createCropMiniature(current.plantId,{teachingRoots:true});model.name='narration-plant-'+current.plantId;model.traverse(object=>{if(!object.isMesh)return;object.renderOrder=25;const clone=m=>{const copy=m.clone();copy.depthTest=false;copy.depthWrite=false;ownedMaterials.add(copy);return copy;};object.material=Array.isArray(object.material)?object.material.map(clone):clone(object.material);});model.updateMatrixWorld(true);plantFootprint=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());billboard.add(model);plantModel=model;
         // Existing miniatures identify species, but do not expose reliable organ
         // meshes. Highlight the whole teaching model rather than inventing a
         // precise anatomical target from an arbitrary mesh position.
-        if(current.organ){ellipse([0,.5,.17],[.40,.55,1]);note='看“'+String(current.organ)+'”的识别示意；高亮整株，不是精确器官定位';}targetOffset.set(0,.52,.18);
+        if(current.plantObservation){plantHighlight=createPlantOrganHighlight(model);plantHighlight.setObservation(current.plantObservation);}
+        else if(current.organ){ellipse([0,.5,.17],[.40,.55,1]);note='看“'+String(current.organ)+'”的识别示意；高亮整株，不是精确器官定位';}targetOffset.set(0,.52,.18);
       }else{note='当前仅定位代表地区；未提供可用植物模型';targetOffset.set(0,.05,0);}
     }else if(effect==='roots'&&(/water-air|aerial/.test(String(current.phase))||current.plantId==='orchid')){
       // Epiphytic orchid roots are exposed around a support, not buried in a
@@ -182,9 +185,19 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
     }else if(effect==='compare'){
       for(const [x,color] of [[-.28,'#80bdcd'],[.28,'#d6bd83']]){ball([x,.20,.03],[.18,.18,.06],material(color,.85));}arrow([-.10,.20,.08],[.10,.20,.08]);targetOffset.set(0,.20,.09);
     }else{arrow([0,.38,0],[0,.06,0]);targetOffset.set(0,.03,0);}
-    buildCues(effect);applyMotion();
+    buildCues(effect);
+    if(plantHighlight){
+      const observation=current.plantObservation,state=plantHighlight.getState(),point=plantHighlight.getFocusPoint().applyMatrix4(plantModel.matrix);
+      if(state.targeted){targetOffset.copy(point);cueSpecs=[{label:(state.rootSchematicNote?'根系 · 功能示意':observation.organLabel||'当前讲解部位')+(observation.action?' · '+({'leaf-shed':'落叶示意','water-storage':'储水作用','water-uptake':'吸水作用','light-use':'光合作用'}[observation.action]||''):''),position:point,space:'miniature',tone:'active'}];}
+      else{cueSpecs=[];if(observation.organKey)current.lookAt='当前整株图中未显示“'+observation.organLabel+'”，请结合本句说明理解。';}
+      note=state.rootSchematicNote|| (state.targeted?'金色框来自当前器官网格；形态比例放大，不是现场植株。':observation.organKey?'当前整株模型尚未绘制“'+observation.organLabel+'”；不把其他部位代作高亮。':observation.scopeNote||note);
+      cueState=cueSpecs.map(({label,space})=>({label,space,visible:false,rect:null}));
+      cueNodes.forEach(({label},i)=>{label.hidden=true;label.textContent=cueSpecs[i]?.label||'';label.dataset.anchorSpace='miniature';label.dataset.tone=cueSpecs[i]?.tone||'process';});
+      host.dataset.plantOrgan=observation.organKey||'';host.dataset.plantTargeted=String(state.targeted);host.dataset.plantTargetCount=String(state.targetCount);
+    }
+    applyMotion();
   }
-  function disposeEffect(){billboard.clear();worldEffects.clear();for(const resource of ownedGeometries)resource.dispose();for(const resource of ownedMaterials)resource.dispose();ownedGeometries.clear();ownedMaterials.clear();movers.length=0;surfaceMarks.length=0;}
+  function disposeEffect(){plantHighlight?.destroy();plantHighlight=null;plantModel=null;plantFootprint=null;billboard.clear();worldEffects.clear();for(const resource of ownedGeometries)resource.dispose();for(const resource of ownedMaterials)resource.dispose();ownedGeometries.clear();ownedMaterials.clear();movers.length=0;surfaceMarks.length=0;}
   function updateProcessView(){
     if(!processModel)return;
     targetOffset.copy(processRenderer.getFocusPoint());
@@ -212,7 +225,7 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   function seek(index){if(index<0||index>=sequence.length)return;onSeek?.(index,sequence[index]);}
   function renderSteps(){const nav=$('narration-scene-steps');nav.replaceChildren();const count=sequence.length||current?.stepCount||1,index=sequence.length?sequenceIndex:Number.isInteger(current?.stepIndex)?current.stepIndex:0;const begin=clamp(index-2,0,Math.max(0,count-5));for(let i=begin;i<Math.min(count,begin+5);i++){const button=element('button',String(i+1));button.type='button';button.dataset.sceneIndex=String(i);button.setAttribute('aria-label','第'+(i+1)+'幕：'+(sequence[i]?.title||''));button.setAttribute('aria-current',i===index?'step':'false');button.disabled=!sequence.length||!onSeek;button.onclick=()=>seek(i);nav.append(button);}updateControls();}
   function updateControls(){const count=sequence.length||current?.stepCount||1,index=sequence.length?sequenceIndex:Number.isInteger(current?.stepIndex)?current.stepIndex:0;$('narration-scene-count').textContent='第 '+(index+1)+' / '+count+' 幕';$('narration-previous').disabled=!onSeek||!sequence.length||index<=0;$('narration-next').disabled=!onSeek||!sequence.length||index>=count-1;const follow=$('narration-follow');follow.setAttribute('aria-pressed',String(following));follow.textContent=following?'跟随中':'回到当前讲解';follow.title=following?'拖动地球可以自由观察':'回到当前旁白正在说明的位置';}
-  function updateText(){const key=[current?.title,current?.lookAt,current?.explain,current?.focus?.label,note].join('|');if(key!==uiKey){uiKey=key;$('narration-scene-title').textContent=current.title||'跟着旁白观察';$('narration-look-at').textContent=current.lookAt||current.focus.label||'当前高亮位置';$('narration-scene-explanation').textContent=current.explain||note;tag.querySelector('strong').textContent=current.focus.label||current.lookAt||'当前看点';tag.querySelector('span').textContent=note;queueTeachingFocus(narrationTeachingFocus(current));}host.dataset.sceneId=current.id;host.dataset.effect=current.effect||'location';host.dataset.renderEffect=renderEffect;host.dataset.playing=String(playing);host.dataset.following=String(following);updateControls();}
+  function updateText(){const plantState=plantHighlight?.getState(),look=plantState&&current.plantObservation?.organKey&&!plantState.targeted?'当前整株图中未显示“'+current.plantObservation.organLabel+'”，请结合本句说明理解。':current.lookAt;const key=[current?.title,look,current?.explain,current?.focus?.label,note].join('|');if(key!==uiKey){uiKey=key;$('narration-scene-title').textContent=current.title||'跟着旁白观察';$('narration-look-at').textContent=look||current.focus.label||'当前高亮位置';$('narration-scene-explanation').textContent=current.explain||note;tag.querySelector('strong').textContent=current.focus.label||current.lookAt||'当前看点';tag.querySelector('span').textContent=current.plantObservation?'形态放大 · 地区参照，非现场植株':note;queueTeachingFocus(narrationTeachingFocus(current));}host.dataset.sceneId=current.id;host.dataset.effect=current.effect||'location';host.dataset.renderEffect=renderEffect;host.dataset.playing=String(playing);host.dataset.following=String(following);updateControls();}
   function setScenes(scenes,index=0){const next=Array.isArray(scenes)?scenes:[],ids=next.map(scene=>scene.id).join('|'),oldIds=sequence.map(scene=>scene.id).join('|'),oldIndex=sequenceIndex,oldBegin=clamp(oldIndex-2,0,Math.max(0,sequence.length-5));sequence=next;sequenceIndex=clamp(Number.isInteger(index)?index:0,0,Math.max(0,next.length-1));const begin=clamp(sequenceIndex-2,0,Math.max(0,next.length-5));if(ids!==oldIds||begin!==oldBegin)renderSteps();else if(oldIndex!==sequenceIndex){for(const button of $('narration-scene-steps').children)button.setAttribute('aria-current',Number(button.dataset.sceneIndex)===sequenceIndex?'step':'false');updateControls();}requestDraw?.();}
   function setScene(scene,{playing:nextPlaying=false,following:nextFollowing=true,...clock}={}){
     if(!scene||!Number.isFinite(scene.focus?.lon)||!Number.isFinite(scene.focus?.lat)){clear();return;}
@@ -226,9 +239,10 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
     host.dataset.process=String(!!processModel);card.dataset.process=String(!!processModel);diagramButton.hidden=!processModel;
     card.querySelector('.narration-explain>span').textContent=processModel?'为什么':'抓住这点';
     document.body.classList.toggle('has-environment-process',!!processModel);
+    document.body.classList.toggle('has-plant-observation',!!current.plantObservation);host.dataset.plantObservation=String(!!current.plantObservation);
     updateText();if(processModel)updateProcessView();updateAnimation();requestDraw?.();
   }
-  function clear(){enabled=false;playing=false;current=null;processModel=null;processRenderer.clear();host.dataset.process='false';document.body.classList.remove('has-environment-process');environmentDiagram=null;renderEffect='location';anchorVisible=false;cardRect=null;tagRect=null;cueSpecs=[];cueState=[];hideCues();root.visible=false;host.hidden=true;card.hidden=true;host.dataset.enabled='false';host.dataset.playing='false';host.dataset.anchorVisible='false';tag.hidden=true;connector.style.display='none';document.body.classList.remove('has-narration-stage');globeRoot.classList.remove('has-narration-stage');updateAnimation();requestDraw?.();}
+  function clear(){enabled=false;playing=false;current=null;processModel=null;processRenderer.clear();host.dataset.process='false';host.dataset.plantObservation='false';document.body.classList.remove('has-environment-process','has-plant-observation');environmentDiagram=null;renderEffect='location';anchorVisible=false;cardRect=null;tagRect=null;cueSpecs=[];cueState=[];hideCues();root.visible=false;host.hidden=true;card.hidden=true;host.dataset.enabled='false';host.dataset.playing='false';host.dataset.anchorVisible='false';tag.hidden=true;connector.style.display='none';document.body.classList.remove('has-narration-stage');globeRoot.classList.remove('has-narration-stage');updateAnimation();requestDraw?.();}
   function project(position){const world=position.clone().applyMatrix4(globe.matrixWorld),normal=world.clone().normalize(),toward=camera.position.clone().sub(world).normalize(),screen=world.project(camera);return {x:(screen.x+1)*globeRoot.clientWidth/2,y:(1-screen.y)*globeRoot.clientHeight/2,front:normal.dot(toward)};}
   function visibleRect(selector){const n=document.querySelector(selector);if(!n||n.hidden)return null;const style=typeof getComputedStyle==='function'?getComputedStyle(n):null;if(style&&(style.display==='none'||style.visibility==='hidden'))return null;if(n.id==='guide-controls-panel'&&!n.closest('details')?.open)return null;const r=n.getBoundingClientRect();return r.width&&r.height?r:null;}
   function hideCues(){cueConnector.style.display='none';for(const node of cueNodes){node.label.hidden=true;node.line.style.display='none';node.dot.style.display='none';}for(const state of cueState){state.visible=false;state.rect=null;}}
@@ -241,7 +255,7 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
   function layout(anchorPoint,targetPoint){
     hideCues();
     const w=globeRoot.clientWidth,h=globeRoot.clientHeight,narrow=w<=760,origin=globeRoot.getBoundingClientRect(),local=r=>rect(r.left-origin.left,r.top-origin.top,r.width,r.height);
-    const playerDock=document.body.classList.contains('is-learning')?document.querySelector('#imm-player'):null;
+    const playerDock=document.body.classList.contains('is-learning')||current?.plantObservation?document.querySelector('#imm-player'):null;
     card.dataset.docked=String(!!playerDock);
     if(card.parentElement!==(playerDock||host)){const active=document.activeElement,restoreFocus=card.contains(active);(playerDock||host).prepend(card);if(restoreFocus)active.focus?.({preventScroll:true});}
     const blockers=['.learn-header','.learn-panel','#learning-globe-actions','.imm-header','.imm-info','.imm-overview','#distribution-ui .dist-toolbar','#distribution-ui .dist-side','#distribution-ui .dist-analysis-side','#geo-orientation-note','#learning-map-key','#imm-player','#guide-toggle','#globe-appearance-controls','#guide-controls-panel','.environment-demonstration'].map(visibleRect).filter(Boolean).map(local);
@@ -278,9 +292,11 @@ export function createNarrationStage({globe,camera,globeRoot,vector,requestDraw,
       $('narration-scene-status').textContent=note;host.dataset.anchorVisible='false';return;
     }
     if(processModel){processModel=resolveEnvironmentProcess(current,playback);processRenderer.update(playback);updateProcessView();}
+    plantHighlight?.setPlayback(playback);
     const inverse=globe.getWorldQuaternion(new THREE.Quaternion()).invert();billboard.quaternion.copy(inverse);
     processPixels=clamp(2*h/(camera.top-camera.bottom)*.52,105,190)/1.88;
-    billboard.scale.setScalar((camera.top-camera.bottom)/h*(processModel?processPixels:(w<=760?68:92)));billboard.updateMatrixWorld(true);const anchor=project(vector(current.focus.lon,current.focus.lat,1.025));anchorVisible=anchor.front>.13&&anchor.x>0&&anchor.x<w&&anchor.y>0&&anchor.y<h;billboard.visible=anchorVisible;worldEffects.visible=anchorVisible;for(const mark of surfaceMarks)mark.object.visible=project(vector(mark.lon,mark.lat,1.035)).front>.13;ring.visible=anchorVisible;pin.visible=anchorVisible;const localTarget=targetOffset.clone().applyMatrix4(billboard.matrix),target=project(localTarget);layout(anchor,processModel?anchor:target);$('narration-scene-status').textContent=!following?'自由观察中 · 可回到当前讲解':!anchorVisible?'正在定位当前看点…':note;host.dataset.anchorVisible=String(anchorVisible);
+    const earthDiameter=2*h/(camera.top-camera.bottom),plantPixels=Math.min(clamp(earthDiameter*.46,100,175),earthDiameter*.58/Math.max(.1,plantFootprint?.x||1),earthDiameter*.50/Math.max(.1,plantFootprint?.y||1));
+    billboard.scale.setScalar((camera.top-camera.bottom)/h*(processModel?processPixels:plantHighlight?plantPixels:(w<=760?68:92)));billboard.updateMatrixWorld(true);const anchor=project(vector(current.focus.lon,current.focus.lat,1.025));anchorVisible=anchor.front>.13&&anchor.x>0&&anchor.x<w&&anchor.y>0&&anchor.y<h;billboard.visible=anchorVisible;worldEffects.visible=anchorVisible;for(const mark of surfaceMarks)mark.object.visible=project(vector(mark.lon,mark.lat,1.035)).front>.13;ring.visible=anchorVisible;pin.visible=anchorVisible;const localTarget=targetOffset.clone().applyMatrix4(billboard.matrix),target=project(localTarget);layout(anchor,processModel?anchor:target);$('narration-scene-status').textContent=!following?'自由观察中 · 可回到当前讲解':!anchorVisible?'正在定位当前看点…':note;host.dataset.anchorVisible=String(anchorVisible);
   }
   $('narration-follow').onclick=()=>{following=!following;updateText();updateAnimation();onFollow?.(following);requestDraw?.();};$('narration-previous').onclick=()=>seek(sequenceIndex-1);$('narration-next').onclick=()=>seek(sequenceIndex+1);reduced.addEventListener?.('change',updateAnimation);document.addEventListener('visibilitychange',updateAnimation);
   return {setScene,setScenes,clear,beforeRender,setPlayback(clock){playback={...playback,...clock};},hasAudioMotion:()=>!!processModel&&enabled,getState:()=>({enabled,id:current?.id||null,effect:current?.effect||null,renderEffect,process:processModel?processRenderer.getState():null,environmentDiagram:environmentDiagram?{...environmentDiagram}:null,motionMarkers:movers.length,surfaceReferences:surfaceMarks.map(mark=>({lon:mark.lon,lat:mark.lat,visible:mark.object.visible})),playing,following,anchorVisible,stepIndex:sequence.length?sequenceIndex:current?.stepIndex||0,stepCount:sequence.length||current?.stepCount||0,phase:current?.phase??null,focus:current?.focus?{...current.focus}:null,cardRect:cardRect?{...cardRect}:null,tagRect:tagRect?{...tagRect}:null,labels:cueState.map(state=>({...state,rect:state.rect?{...state.rect}:null})),animated:canAnimate(),elapsed,effectObjectCount:billboard.children.length+worldEffects.children.length,note})};
