@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-28",
+  "image": {
+    "file": "images/solar/sun-sdo-171.jpg",
+    "title": "SDO/AIA full-disk Sun in the 171 angstrom extreme-ultraviolet channel",
+    "observedAtUtc": "2014-10-08T15:11:12Z",
+    "observationTimeEvidence": "Timestamp printed in the unchanged source image: SDO/AIA 171, 2014-10-08 15:11:12 UT.",
+    "sourcePage": "https://science.nasa.gov/resource/pumpkin-sun/",
+    "sourcePageSection": "The sun as imaged by the Solar Dynamics Observatory on Oct. 8, 2014, in 171 angstrom extreme ultraviolet light.",
+    "downloadUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/internal_resources/349/10-08-2014_4096_0171_1000.jpg?w=1000&h=1000&fit=clip",
+    "instrument": "Solar Dynamics Observatory / Atmospheric Imaging Assembly (SDO/AIA)",
+    "wavelengthAngstrom": 171,
+    "credit": "NASA/SDO; courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.",
+    "width": 1000,
+    "height": 1000,
+    "bytes": 125723,
+    "sha256": "33f5cde1ed474a54ebc77839b772e47db5aab5e95c1b7a5d4f3ed7adf805a9d9",
+    "localProcessing": "None. The 1000x1000 JPEG served by NASA is stored unchanged; any framing in the lesson is a presentation crop, not an image-data transformation.",
+    "displayCaptionZh": "NASA/SDO · 2014-10-08 · 171Å极紫外伪彩色，并非肉眼所见",
+    "interpretationBoundaryZh": "这是一张固定日期的日冕极紫外观测伪彩色图，不是太阳可见光外观，也不是实时影像。课程用它帮助辨认太阳，不将它作为地表光照、太阳能强度或日地真实比例的数据。",
+    "usage": {
+      "basis": "NASA SDO Copyright Permissions states SDO images are not copyrighted unless explicitly noted, and encourages public education/information use with attribution. NASA media guidelines permit factual educational use and require acknowledging the source without implying endorsement.",
+      "sdoPermissions": "https://sdo.gsfc.nasa.gov/gallery/copyright/",
+      "nasaMediaGuidelines": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "thirdPartyCopyrightNoticeOnSource": "No separate third-party copyright notice is attached to this NASA/SDO image on the source page.",
+      "endorsement": "Use does not imply NASA review or endorsement of this project."
+    }
+  }
+}

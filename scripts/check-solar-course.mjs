@@ -12,7 +12,7 @@ const root=new URL('../',import.meta.url);
 const source=await readFile(new URL('data.js',root),'utf8');
 const data=JSON.parse(source.replace(/^window\.ATLAS_DATA=/,'').replace(/;\s*$/,''));
 const spec=JSON.parse(await readFile(new URL('site-files.json',root),'utf8'));
-const expectedScenes={'sun-earth':4,'rotation-day':6,'orbit-seasons':7,'climate-bridge':6};
+const expectedScenes={'sun-earth':10,'rotation-day':6,'orbit-seasons':7,'climate-bridge':6};
 let sceneChecks=0,cueChecks=0;
 
 for(const step of SOLAR_FOUNDATION_STEPS){
@@ -60,9 +60,26 @@ for(const step of SOLAR_FOUNDATION_STEPS){
 // exact start down previously selected the preceding subtitle after a jump.
 const firstChapter=data.chapters.find(chapter=>chapter.id==='foundation-sun-earth');
 const firstRecording=data.audioManifest.chapters.find(record=>record.id===firstChapter.id);
-const equatorScene=getNarrationScenes(firstChapter).at(-1);
+const equatorScene=getNarrationScenes(firstChapter).find(scene=>scene.solar?.phase==='equator');
 const equatorSeek=Math.floor(sceneSeekTime(firstChapter,firstRecording,equatorScene.anchorOffset)*1e6)/1e6;
 assert(captionAtTime(firstChapter,firstRecording,equatorSeek).startsWith('经过地心'));
+
+// Existing latitude narration gains diagrams without changing its audio/text.
+const latitudeChapter=data.chapters.find(chapter=>chapter.id==='foundation-equator');
+const latitudeRecording=data.audioManifest.chapters.find(record=>record.id===latitudeChapter.id);
+const latitudeScenes=getNarrationScenes(latitudeChapter);
+assert.equal(latitudeScenes.length,8);
+assert.deepEqual(latitudeScenes.map(scene=>scene.solar.phase),['equator-circle','hemispheres','latitude-china','latitude-borneo','equator-trace','latitude-angle','latitude-bands','latitude-limits']);
+for(const [index,scene] of latitudeScenes.entries()){
+  const start=timeAtCharacter(latitudeChapter,latitudeRecording,scene.anchorOffset);
+  const end=latitudeScenes[index+1]?timeAtCharacter(latitudeChapter,latitudeRecording,latitudeScenes[index+1].anchorOffset):latitudeRecording.duration;
+  assert(end>start);
+  const seek=Math.floor(sceneSeekTime(latitudeChapter,latitudeRecording,scene.anchorOffset)*1e6)/1e6;
+  assert.equal(sceneAtCharacter(latitudeScenes,characterAtTime(latitudeChapter,latitudeRecording,seek)).id,scene.id);
+  const atMiddle=resolveSolarScene(scene,{currentTime:(start+end)/2,sceneStartTime:start,sceneEndTime:end});
+  assert(atMiddle.focusLabel&&atMiddle.focusHint,'Each latitude sentence needs one visible viewing task');
+  if(scene.solar.phase.startsWith('latitude-')&&scene.solar.phase!=='latitude-limits')assert(atMiddle.showLatitudeAngle);
+}
 
 const previousStorage=globalThis.localStorage;
 try{
@@ -81,4 +98,4 @@ try{
   else globalThis.localStorage=previousStorage;
 }
 
-console.log(JSON.stringify({solarCoursePassed:true,newRecordings:4,foundationLessons:FOUNDATION_STEPS.length,sceneChecks,cueChecks,oldRecapsPreserved:true,backwardsSeekDeterministic:true}));
+console.log(JSON.stringify({solarCoursePassed:true,newRecordings:4,foundationLessons:FOUNDATION_STEPS.length,sceneChecks,latitudeSceneChecks:latitudeScenes.length,cueChecks,oldRecapsPreserved:true,backwardsSeekDeterministic:true}));

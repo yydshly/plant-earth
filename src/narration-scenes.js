@@ -10,10 +10,16 @@ const demonstration=(kind,phase)=>({demonstration:{kind,phase}});
 const solar=(mode,phase,extra={})=>({solar:Object.freeze({mode,phase,...extra})});
 const SCENES={
   'foundation-sun-earth':[
-    row('','先找太阳和地球','沿平行光线，看太阳照向地球的方向。','太阳为地表加热和植物光合作用提供能量。大小与距离为教学缩放。','solar','source',solar('illumination','source')),
-    row('地球是球形','同一时刻，一半受光','观察受光面、夜面，以及它们之间的昼夜分界。','这里以球形地球和平行光说明日照几何，亮度不代表空气温度。','solar','day-night',solar('illumination','day-night')),
-    row('接着找贯穿南北极','地球绕这条轴转动','先找到北极、南极和穿过地心的地轴。','地轴是一条假想直线，连接地理南北极。','solar','axis',solar('axis','axis')),
-    row('经过地心、与地轴垂直','赤道怎样确定？','看垂直于地轴、经过地心的平面，与球面相交的圆。','这个圆就是赤道。换一个观察角度，赤道与地轴仍然垂直。','solar','equator',solar('axis','equator'))
+    row('','先找太阳，再找地球','先找发光的太阳，再看被照亮的地球。','画面使用教学缩放；太阳不是贴在地球附近的一个小天体。','solar','source',solar('illumination','source')),
+    row('太阳发出光','跟随光线，看能量到达','沿移动的亮点，从太阳一侧看向地球表面。','光为地表加热，也为植物光合作用提供能量；移动亮点帮助追踪方向，不按真实光速。','solar','energy',solar('illumination','energy')),
+    row('图中的太阳、地球和距离','大小与距离经过压缩','先认清缩放提示，再沿平行箭头看受光的一侧。','太阳、地球和距离不是同一比例尺；平行光用于解释地球上的日照关系。','solar','scale-rays',solar('illumination','scale-rays')),
+    row('地球是球形','同一时刻，约一半受光','沿昼夜分界分清受光半球和夜晚半球。','球形地球的受光几何示意，亮度不代表空气温度。','solar','half-lit',solar('illumination','half-lit')),
+    row('朝向太阳的一面','把视线从昼面移向夜面','先看朝向太阳的亮面，再看背向太阳的暗面。','昼与夜由地点是否得到直接日照区分。','solar','day-night',solar('illumination','day-night')),
+    row('亮面与暗面的分界','追踪地表经过昼夜分界','太阳方向保持不变，看地面标记随地球转动跨过分界。','自转使地表地点轮流进入昼面和夜面；亮暗分界相对地面的经过位置改变。','solar','terminator',solar('illumination','terminator')),
+    row('接着找贯穿南北极','沿南北极找地轴','沿逐步显出的轴线，连接北极、地心和南极。','地轴是一条穿过地心、连接地理南北极的假想直线。','solar','axis',solar('axis','axis')),
+    row('地球绕地轴自转','看地面绕轴转动','轴线保持方向，地表继续绕这条轴转动。','地轴是自转的参照，转动的是整颗地球。','solar','axis-rotation',solar('axis','axis-rotation')),
+    row('经过地心、与地轴垂直','赤道怎样确定？','先看穿过地心的赤道平面，再看它与球面相交的一圈。','赤道与地轴垂直；昼夜分界与赤道是不同的参照。','solar','equator',solar('axis','equator')),
+    row('即使你转动观察角度','换个方向看，关系仍不变','跟随观察角度的小幅变化，同时看赤道平面与地轴。','改变观察角度，不会改变赤道与地轴的垂直关系。下一课沿赤道认识南北与纬度。','solar','view-invariance',solar('axis','view-invariance'))
   ],
   'foundation-rotation-day':[
     row('','固定地点随地球一起转','认准地表标记，再看自西向东的自转方向。','自转围绕地轴进行。从北极上方看，方向为逆时针。','solar','direction',solar('rotation','direction')),
@@ -21,7 +27,7 @@ const SCENES={
     row('继续经过白昼','同一地点经过白昼','看标记位于受光半球内，接着向日落的位置转动。','白天的受光角度会随当地太阳时变化。','solar','day',solar('rotation','day')),
     row('再转向夜面','标记转入夜面','看标记从受光面跨过分界，进入夜晚。','日落之后，地面地点继续随地球自转。','solar','sunset',solar('rotation','sunset')),
     row('地球继续自转','追踪一个完整昼夜循环','继续追踪同一个标记，看它经过夜晚后再次见到太阳。','运动按本幕的录音时间加速，一圈对应一天的教学过程。','solar','cycle',solar('rotation','cycle')),
-    row('但日照强弱','受光和气温要分开理解','看受光位置，同时记住地面、海洋和大气能够储热。','本图显示日照几何，不从亮面或夜面直接计算实际空气温度。','solar','day',solar('rotation','day'))
+    row('但日照强弱','受光和气温要分开理解','保留同一个地点，同时记住地面、海洋和大气能够储热。','本图显示日照几何，不从亮面或夜面直接计算实际空气温度。','solar','heat-storage',solar('rotation','heat-storage'))
   ],
   'foundation-orbit-seasons':[
     row('','把时间拉长到一年','看小轨道图中的地球绕太阳运行，同时保留中央大地球。','小图解释公转位置，中央地球用于看清受光、地轴和纬度。','solar','orbit',solar('seasons','orbit')),
@@ -49,10 +55,14 @@ const SCENES={
     row('所以，同一个国家里','一个国家也有多种景观','把森林、草原和荒漠当作待解释的问题。','同一国家内可有不同景观，森林也可能跨越国界。这里不是植被范围图。','compare','scope',{guideLesson:'landsea'})
   ],
   'foundation-equator':[
-    row('','找到赤道，分清南北','沿赤道看一圈，再看线两侧的南北半球。','赤道是帮助定位的假想线，不是地面上的绳子，也不是植物边界。','equator','both',{focus:point(105,0,'赤道 · 0°纬线'),guideLesson:'equator',guideGroups:['equator','axis']}),
-    row('中国位于北半球','从中国找到婆罗洲','看中国在赤道以北，婆罗洲靠近赤道。','这是位置对照，不表示两地环境完全相同。','location','locate',{focus:point(114,2,'婆罗洲 · 靠近赤道'),guideLesson:'equator',guideGroups:['equator']}),
-    row('纬度用角度说明','纬度是在说位置','以赤道为零，观察向北或向南的纬度。','现在先理解方向；暂时不用背数字。','equator','latitude',{guideLesson:'equator',guideGroups:['equator','graticule']}),
-    row('先分清靠近赤道','位置是第一条线索','比较赤道附近与两极的方向。','接下来才讨论阳光；赤道本身不是雨林边界。','compare','latitude',{guideLesson:'equator',guideGroups:['equator','axis']})
+    row('','先沿赤道看一圈','看与地轴垂直、纬度为零的一圈。','赤道是帮助定位的假想圆线，不是地面上的绳子。','solar','equator-circle',{guideLesson:'equator',...solar('axis','equator-circle',{latitude:0})}),
+    row('它把地球分成北半球和南半球','赤道把南北两半分开','先看赤道以北的半球，再看赤道以南的半球。','南北以地轴和赤道为参照，不是屏幕上随意画出的上下两半。','solar','hemispheres',{guideLesson:'equator',...solar('axis','hemispheres',{latitude:0})}),
+    row('中国位于北半球','中国在赤道以北','在中国中部示例点和赤道之间，找向北的纬度角。','北纬35°附近的点仅作中国中部定位参照，不代表整个中国的纬度。','solar','latitude-china',{focus:point(105,35,'中国中部 · 北纬35°附近示例'),guideLesson:'equator',...solar('axis','latitude-china',{lon:105,latitude:35})}),
+    row('婆罗洲靠近赤道','婆罗洲靠近纬度零度','把示例点移到婆罗洲，比较它与赤道的距离。','北纬2°附近的点用于定位婆罗洲；岛屿跨越赤道两侧。','solar','latitude-borneo',{focus:point(114,2,'婆罗洲 · 北纬2°附近示例'),guideLesson:'equator',...solar('axis','latitude-borneo',{lon:114,latitude:2})}),
+    row('沿着赤道转一圈','沿赤道追踪海洋与陆地','沿着赤道这一圈，观察地面随自转经过海洋和陆地。','赤道描述位置，和海岸线、国界不是同一件事。','solar','equator-trace',{guideLesson:'equator',...solar('axis','equator-trace',{latitude:0})}),
+    row('纬度用角度说明','纬度：从赤道平面向北或向南量','从地心看角度弧，跟随示意点先向北，再向南。','纬度描述地点方向与赤道平面的夹角；30°仅作为读角度的示意。','solar','latitude-angle',{guideLesson:'equator',...solar('axis','latitude-angle')}),
+    row('先分清靠近赤道','从低纬度看向高纬度','先看赤道附近，再沿同一条南北方向看向两极。','示意点帮助比较位置，暂时不用背具体数字。','solar','latitude-bands',{guideLesson:'equator',...solar('axis','latitude-bands')}),
+    row('赤道不是雨林边界','位置参照不能替代环境解释','保留赤道的位置参照，把问题接到下一课的阳光。','还要比较日照、水分与季节，不能只凭纬度推出植物分布。','solar','latitude-limits',{guideLesson:'equator',...solar('axis','latitude-limits',{latitude:0})})
   ],
   'foundation-sunlight':[
     row('','同一束光，先看直照','看较直的光束落在较小面积。','同一束光的几何比较示意，不是今天的气温实测。','sunlight','direct',{guideLesson:'sunlight',...state('sunlight','direct')}),

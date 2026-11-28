@@ -91,7 +91,8 @@ if __name__=='__main__':
   source=source.replace('export const BIODIVERSITY_PATHS=freeze([','export const BIODIVERSITY_PATHS=freeze([WAVE3_PATH,',1).replace('export const BIODIVERSITY_COURSES=freeze([','export const BIODIVERSITY_COURSES=freeze([...WAVE3_COURSES,',1)
   sourcePath.write_text(source,encoding='utf-8')
  spec=read(ROOT/'site-files.json');active={r['file'] for _,m in packs.values() for r in m['chapters']};active|={r['file'] for r in d['classroomNarration']['manifest']['chapters']}
- spec.update(audioCount=len(active),audioReferenceCount=sum(len(m['chapters']) for _,m in packs.values())+len(d['classroomNarration']['manifest']['chapters']),compatibilityAudio=package['compatibilityAudio'],plantCount=len(d['crops']),regionCount=len(regionPack['regions']),imageCount=len(d['plantPhotos']['photos'])+1)
+ spec.update(audioCount=len(active),audioReferenceCount=sum(len(m['chapters']) for _,m in packs.values())+len(d['classroomNarration']['manifest']['chapters']),compatibilityAudio=package['compatibilityAudio'],plantCount=len(d['crops']),regionCount=len(regionPack['regions']))
  spec['files']=sorted(set(spec['files'])|active|{p['file'] for p in package['photos']}|{'sources/expansion-wave3.json'})
+ spec['imageCount']=sum(Path(name).suffix.lower() in {'.jpg','.jpeg','.png','.webp'} for name in spec['files'])
  save(ROOT/'site-files.json',spec)
  print(json.dumps({'installed':True,'plants':spec['plantCount'],'bioCourses':cat['biodiversityCount'],'regions':spec['regionCount'],'activeAudioFiles':spec['audioCount'],'narrationReferences':spec['audioReferenceCount'],'photos':len(d['plantPhotos']['photos']),'originalContentPreservedExceptTwoReviewedIntroEditions':True}))
