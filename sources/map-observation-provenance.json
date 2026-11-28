@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-29",
+  "purposeZh": "说明真实地图中的逐句证据提示、地理定位和数据读数如何连接到原有录音与来源。",
+  "coverage": {
+    "plantChapters": 144,
+    "introChapters": 1,
+    "originalGlobalNarrationSha256": "5d4417b76f72cfc7525c0848f371bdd4b94bdbf1c080e7f600f471614d67aa27",
+    "clockChecks": 2175,
+    "valueMetadataChecks": 1123,
+    "geographicChecks": 785,
+    "manualChecks": 984,
+    "manualControlsIndependentOfRecording": true,
+    "tests": "scripts/check-map-observations.mjs",
+    "countMeaningZh": "检查覆盖原有145章的三个片段和多个暂停、跳回位置；计数不是新增录音数，也不是实测适生范围。"
+  },
+  "preserved": {
+    "scriptsChanged": false,
+    "recordingsChanged": false,
+    "providerCuesChanged": false,
+    "numericSourceDataChanged": false,
+    "coordinatesChanged": false
+  },
+  "rulesZh": [
+    "现有录音的句段时点与字符位置决定当前提示；句内位置为比例估算，不声称逐词强制对齐。",
+    "播放录音时，国家或植物地理区由原有beat.regionKey选择，坐标只取该beat.focus。没有被原讲稿定位的区域不从植物外形、全球着色或文献地名推算。",
+    "FAOSTAT产量与收获面积保留原始单位和2024年来源年份；国家总量不表示农田位置、野生范围或每块土地都适生。旁白已经四舍五入，读数保留来源精度。",
+    "录音讲述产量时，读数继续使用吨；访问者切到收获面积图层时明确提示两者指标不同，不把公顷误配到原配音。",
+    "没有播放录音时，按步骤预览独立读取当前mode、metric、selected与previewStep，不复用旧录音的地图类型、产量领先国家或地区。全球步骤读取当前模式的来源全球值与记录数；地区步骤读取当前实际选择，面积保留公顷、产量保留吨、植物分布保留原生与引入状态。",
+    "静音预览的国家坐标复用country-label-data.js中已核验的底图标签位置，植物地理区复用已有labelLon/labelLat；两者均是地图参照，不是实测植物点。没有有效选择或来源坐标时保持全局，不借用录音的旧定位。",
+    "静音环境步骤保留当前地图选择，并读取植物环境profile和来源文献的定性解释；不把原录音另一个地区的NASA气候、土壤或地表水像元移到当前国家或植物地理区。",
+    "国家产量占比由对应国家原值除以来源World原值计算，不能以可见国家求和替代来源全球总量。",
+    "Kew WCVP的植物地理区记录数量不是国家数量；原生、引入野生、园艺栽培及缺项分别说明。植物地理区着色不表示整区连续覆盖。",
+    "缺少统计数据、WCVP不覆盖的苔藓条目和明确为零的数值分别表达；缺项不填零，也不补造全球范围。",
+    "四个扩展植物的全球讲解沿用已有地区点。只有原讲稿坐标与地区记录坐标、植物ID同时吻合，才读取对应NASA格点数值；不按植物名称挑一个相邻地区替代。",
+    "NASA POWER/MERRA-2长期月平均是格点背景，不是实时天气、现场气象站、霜冻日期或整个植物地理区的平均。",
+    "根区文献说明、表土模型、地表水像元、地下水和实际灌溉供给保持不同证据类型；JRC像元检出频率为零不能解释为植物没有水源。",
+    "全球导览录音的原始资料版本元数据保留137个已接入植物条目；当前站点WCVP可用条目为141。两者分别标注，不改写旧录音，也不把代表条目数当独立物种总数。"
+  ],
+  "sources": [
+    {
+      "title": "FAOSTAT · Crops and livestock products",
+      "url": "https://www.fao.org/faostat/en/#data/QCL",
+      "dataPath": "data.js:globalEvidence.production",
+      "period": "2024",
+      "meaningZh": "原有商品统计的产量、收获面积、World原数、国家或地区记录及来源标记；未重新下载或更换数值。"
+    },
+    {
+      "title": "Kew · World Checklist of Vascular Plants v16",
+      "url": "https://sftp.kew.org/pub/data-repositories/WCVP/wcvp.zip",
+      "citationUrl": "https://doi.org/10.34885/egs6-cp24",
+      "dataPath": "data.js:globalEvidence.distribution",
+      "period": "v16 · 2026-06-04",
+      "meaningZh": "沿用接受名与区域原生、引入记录；区域不是国家，维管植物数据不覆盖苔藓条目。"
+    },
+    {
+      "title": "Kew POWO · Ginkgo biloba",
+      "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:262125-1",
+      "checkedOnline": true,
+      "meaningZh": "复核银杏原生类中国东南部及七个引入区域记录的区分；不将此页转成地块适宜性判断。"
+    },
+    {
+      "title": "NASA POWER · Climatology API",
+      "url": "https://power.larc.nasa.gov/docs/services/api/temporal/climatology/",
+      "checkedOnline": true,
+      "dataPath": "data.js:regionalEnvironment.regions[].climate",
+      "period": "2001–2025",
+      "meaningZh": "只读取现有地区资料的长期格点月平均及其原请求URL；不产生新天气或插值。"
+    },
+    {
+      "title": "ISRIC SoilGrids · Global soil information",
+      "url": "https://docs.isric.org/globaldata/soilgrids/",
+      "dataPath": "data.js:regionalEnvironment.regions[].soil",
+      "meaningZh": "沿用原样本和缺项状态；表土预测与整个根层、通气或实际排水分别理解。"
+    },
+    {
+      "title": "JRC · Global Surface Water",
+      "url": "https://global-surface-water.appspot.com/",
+      "dataPath": "data.js:regionalEnvironment.regions[].water.surfaceWaterSample",
+      "period": "1984–2024",
+      "meaningZh": "像元检出频率与独立供水机制资料分开；不把它换算成地下水、根区水分、灌溉量或水深。"
+    }
+  ]
+}

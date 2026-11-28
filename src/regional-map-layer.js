@@ -46,7 +46,7 @@ export function createRegionalMapLayer({globe,camera,globeRoot,vector,svgRoot,pr
     if(move)moveTo(region.lon,region.lat);requestDraw();
   }
   function beforeRender(){
-    clearBounds();const context=getContext(),active=!!region&&context.enabled;group.style.display=active&&context.fullMap?'':'none';root.visible=active&&!context.fullMap;label.hidden=!root.visible;if(!root.visible)return;
+    clearBounds();const context=getContext(),active=!!region&&context.enabled;group.style.display=active&&context.fullMap?'':'none';const mapText=group.querySelector('text');if(mapText)mapText.style.display=context.conciseLabel?'none':'';root.visible=active&&!context.fullMap;label.hidden=!root.visible;if(!root.visible)return;
     const point=vector(region.lon,region.lat,1.055).applyMatrix4(globe.matrixWorld),front=point.clone().normalize().dot(camera.position.clone().sub(point).normalize())>.18;root.visible=front;label.hidden=!front;if(!front)return;
     if(plant){plant.scale.setScalar((camera.top-camera.bottom)/globeRoot.clientHeight*(Number.isFinite(context.glyphPixels)?Math.max(32,Math.min(96,context.glyphPixels)):(innerWidth<=760?40:49)));plant.quaternion.copy(globe.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.16,-.3,0)));}
     publishBounds();const screen=point.project(camera);label.style.left=(screen.x+1)*globeRoot.clientWidth/2+'px';label.style.top=((1-screen.y)*globeRoot.clientHeight/2+28)+'px';label.dataset.step=String(step);

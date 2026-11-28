@@ -49,17 +49,19 @@ export function createGlobalGeographyLabels({world,globe,camera,globeRoot,vector
     const context=getContext();if(!context.enabled||!context.fullMap)return;
     const rect=svgRoot.getBoundingClientRect();if(!rect.width||!rect.height)return;
     const scale=Math.min(rect.width/960,rect.height/480),offset=[(rect.width-960*scale)/2,(rect.height-480*scale)/2],active=selectedCountry(context);
-    const key=[rect.width,rect.height,context.mode,context.selected,context.referenceCountryId,context.focus?.join(','),context.cropId,context.density,(context.topCountryIds||[]).join(','),hoverId].join('|');if(key===worldKey)return;worldKey=key;
+    const evidenceKey=[...svgRoot.querySelectorAll('.map-evidence-flat')].map(group=>group.dataset.focusKey).join('|');
+    const key=[rect.width,rect.height,context.mode,context.selected,context.referenceCountryId,context.focus?.join(','),context.cropId,context.density,(context.topCountryIds||[]).join(','),hoverId,evidenceKey].join('|');if(key===worldKey)return;worldKey=key;
     worldBorders.replaceChildren();worldFocus.replaceChildren();worldLabels.replaceChildren();worldLeaders.replaceChildren();
     if(context.mode==='botanical')worldBorders.append(svg('path',{d:path(world),fill:'none',stroke:'#d9e3df','stroke-width':.65/scale,opacity:.68}));
     for(const id of new Set([active?.id,hoverId].filter(Boolean))){const feature=features.get(id);if(feature)worldFocus.append(svg('path',{d:path(feature),fill:'none',stroke:id===active?.id?'#ffe6a1':'#e8f1ec','stroke-width':1.8/scale}));}
     if(context.density==='off')return;
     const contentWidth=960*scale,fontSize=contentWidth<420?10.5:contentWidth<650?11.5:12;
     const list=candidates(context).map(p=>{const projected=projection([p.lon,p.lat]);return {...p,x:offset[0]+projected[0]*scale,y:offset[1]+projected[1]*scale,...sizes(p,fontSize)};});
-    const placed=layoutGeographyLabels(list,{bounds:{left:offset[0]+3,top:offset[1]+3,width:960*scale-6,height:480*scale-6},maxLabels:context.density==='more'?Math.min(65,Math.floor(contentWidth/10)):contentWidth<420?18:contentWidth<650?22:32,gap:3});
+    const evidenceBoxes=[...svgRoot.querySelectorAll('.map-evidence-flat-box')].map(visibleRect).filter(Boolean).map(box=>({left:box.left-rect.left,top:box.top-rect.top,width:box.width,height:box.height}));
+    const placed=layoutGeographyLabels(list,{bounds:{left:offset[0]+3,top:offset[1]+3,width:960*scale-6,height:480*scale-6},obstacles:evidenceBoxes,maxLabels:context.density==='more'?Math.min(65,Math.floor(contentWidth/10)):contentWidth<420?18:contentWidth<650?22:32,gap:3});
     for(const item of placed){if(item.leader)worldLeaders.append(svg('line',{x1:(item.anchorX-offset[0])/scale,y1:(item.anchorY-offset[1])/scale,x2:(item.leaderEndX-offset[0])/scale,y2:(item.leaderEndY-offset[1])/scale,stroke:item.active?'#ffe6a1':'#b9cccf','stroke-width':.8/scale,opacity:.8}));buildTextLabel(worldLabels,item,fontSize,scale,offset);}
   }
-  function obstacles(){return [...document.querySelectorAll('.global-header,.global-panel,.global-list,.global-key,.global-tour,#global-catalog,.class-globe-companion,#globe-data-controls,#regional-classroom,#regional-scene-card,.regional-map-label,.class-globe-anchor-labels button,.regional-globe-cues button,.learn-header,.learn-panel,#learning-globe-actions,#imm-player,.narration-scene-card,.narration-point-label,.narration-effect-label,#globe-guide-controls,#globe-appearance-controls,.global-plant-label')].map(visibleRect).filter(Boolean);}
+  function obstacles(){return [...document.querySelectorAll('.global-header,.global-panel,.global-list,.global-key,.global-tour,#global-catalog,.class-globe-companion,#globe-data-controls,#regional-classroom,#regional-scene-card,.regional-map-label,.class-globe-anchor-labels button,.regional-globe-cues button,.map-evidence-label,.learn-header,.learn-panel,#learning-globe-actions,#imm-player,.narration-scene-card,.narration-point-label,.narration-effect-label,#globe-guide-controls,#globe-appearance-controls,.global-plant-label')].map(visibleRect).filter(Boolean);}
   function prioritizeCountryNames(placed=[],bounds={left:0,top:0}){
     for(const tag of document.querySelectorAll('#globe-guide-labels button')){const r=tag.getBoundingClientRect();const overlaps=!tag.hidden&&placed.some(p=>p.left+bounds.left<r.right+3&&p.left+p.width+bounds.left>r.left-3&&p.top+bounds.top<r.bottom+3&&p.top+p.height+bounds.top>r.top-3);tag.classList.toggle('country-name-overlap',overlaps);}
   }

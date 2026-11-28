@@ -21,6 +21,9 @@ import {resolveClassGlobeAnchors} from './class-globe-anchor-model.js';
 import {isAutoContinueEnabled,setAutoContinueEnabled,subscribeAutoContinue} from './playback-preferences.js';
 import {courseTeachingFocus,mapTeachingFocus,regionalTeachingFocus,renderTeachingFocus,queueTeachingFocus} from './teaching-focus.js';
 import {resolvePlantObservation} from './plant-observation-model.js';
+import {createEvidenceReadout} from './evidence-readout.js';
+import {resolveMapObservation} from './map-observation-model.js';
+import {createMapEvidenceCues} from './map-evidence-cues.js';
 
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const svg=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -41,7 +44,7 @@ export function createGlobalEvidence(api){
   // A fresh module starts on the globe. Explicit view changes are kept for this visit.
   // Previous persisted map choices are not promoted into a new entry.
   let mapReferenceAnchors=null,mapReferenceKey='';
-  let courseAnchors=null,courseDetailExpanded=false,courseAnchorKey='';
+  let courseAnchors=null,courseDetailExpanded=false,courseAnchorKey='',mapEvidenceCues=null,regionalFlatCues=null,mapObservation=null,regionalFollowPosition='',mapFollowPosition='';
   let regionalDetailExpanded=false,mapDetailExpanded=false,regionalCues=null,dataPresentationKey='',reviewContext=false;
   let classroom,catalogueTab='learn',guidedStage=null,classScene=null,caseLayer=null,activeCase=null,lastBioSceneKey='',globalContinuationIntent=false,mapReady=false,regionalClassroom=null,regionalOverview=null,regionalFocus=false,regionalScene=null,coursePlaying=false;
   const mapState=()=>{const s=introContext||{cropId,mode,metric,selected,fullMap,tourIndex};return {cropId:s.cropId,cropName:crops.get(s.cropId)?.name,mode:s.mode,metric:s.metric,selected:s.selected,fullMap:s.fullMap,tourIndex:s.tourIndex,caseRegionId:activeCase?.region.id||null};};
@@ -71,6 +74,7 @@ export function createGlobalEvidence(api){
   const courseDock=node('section',null,'globe-player-dock');courseDock.id='course-player-dock';courseDock.hidden=true;courseDock.setAttribute('aria-label','植物课程语音与字幕');host.append(courseDock);
   const regionalDock=node('section',null,'globe-player-dock');regionalDock.id='regional-player-dock';regionalDock.hidden=true;regionalDock.setAttribute('aria-label','地区课堂语音与字幕');host.append(regionalDock);
   const courseNotes=createContextNotes('course-context-notes',courseDock),regionalNotes=createContextNotes('regional-context-notes',regionalDock),mapNotes=createContextNotes('map-context-notes',host.querySelector('.global-tour'));
+  const regionalReadout=createEvidenceReadout(regionalDock,{id:'regional-evidence-readout',onLayout:()=>api.onLayout?.()}),mapReadout=createEvidenceReadout(host.querySelector('.global-tour'),{id:'map-evidence-readout',onLayout:()=>api.onLayout?.()});
   const companion=node('aside',null,'class-globe-companion');companion.hidden=true;companion.setAttribute('aria-label','当前类别的形态与讲解');headerHost.append(companion);
   const dataControls=node('aside',null,'globe-data-controls');dataControls.id='globe-data-controls';dataControls.hidden=true;dataControls.setAttribute('aria-label','球面讲解的对象与资料');headerHost.append(dataControls);
   host.querySelector('.global-tour').append($('global-key'));
@@ -111,6 +115,8 @@ export function createGlobalEvidence(api){
     regionalDock.hidden=!regionActive||!regionalScene||regionalScene.view==='home';mapNotes.hidden=!mapFocus;regionalNotes.hidden=regionalDock.hidden;
     const sourceDock=host.querySelector('.global-tour').getBoundingClientRect();host.style.setProperty('--data-dock-height',sourceDock.height+'px');
     host.dataset.mapFocus=String(mapFocus);host.dataset.mapDetail=String(mapDetailExpanded);host.dataset.regionalDetail=String(regionalDetailExpanded);
+    if(!regionActive){regionalReadout.clear();regionalFlatCues?.clear();}if(!mapFocus){mapObservation=null;mapFollowPosition='';mapReadout.clear();mapEvidenceCues?.clear();host.dataset.mapObservation='false';}
+    if(mapFocus)updateMapObservation();
     dataToggle.hidden=reviewContext||!mapFocus&&!regionActive;dataToggle.textContent=regionActive?(regionalDetailExpanded?'收起地区资料':'展开地区资料'):(mapDetailExpanded?'收起数值与依据':'展开数值与依据');dataToggle.setAttribute('aria-expanded',String(regionActive?regionalDetailExpanded:mapDetailExpanded));
     syncMapReference(mapFocus&&!reviewContext);
     dataControls.hidden=reviewContext||!mapFocus&&!regionActive;host.dataset.reviewContext=String(reviewContext);
@@ -139,7 +145,7 @@ export function createGlobalEvidence(api){
     }
   }
   function closeRegionalCourse({restore=true}={}){
-    if(!regionalFocus)return;regionalCues?.clear();regionalFocus=false;host.dataset.regionalFocus='false';regionalScene=null;regionalCard.hidden=true;
+    if(!regionalFocus)return;regionalCues?.clear();regionalFocus=false;regionalFollowPosition='';host.dataset.regionalFocus='false';regionalScene=null;regionalCard.hidden=true;
     regionalClassroom?.close({silent:true});regionalOverview?.clear();setRegionalCase(null);renderClassScene();
     if(restore&&enabled){render();host.querySelector('.global-header h1').textContent='植物的全球地图';}api.onChange?.();api.onLayout?.();
   }
@@ -150,23 +156,35 @@ export function createGlobalEvidence(api){
     regionalDetailExpanded=false;mapViewChoice=null;regionalClassroom?.open(options);if(options.regionId&&Number.isInteger(options.step)&&options.step>=0&&options.step<3)regionalClassroom?.selectStep(options.step);if(options.comparison&&options.cropId)regionalClassroom?.comparePlant(options.cropId);setFullMap(false,{force:true});renderDataPresentation();api.onLayout?.();
   }
   function receiveRegionalScene(scene){
-    if(!regionalFocus||!scene)return;regionalScene=scene;selected=null;
+    if(!regionalFocus||!scene)return;
+    const same=regionalScene&&['view','regionId','cropId','step','evidence','lon','lat','following','comparison','text'].every(key=>regionalScene[key]===scene[key]);
+    if(same){regionalScene=scene;const region=activeCase?.region,chapter=data.regionalNarration?.chapters?.find(c=>c.classId===(scene.view==='overview'?'regional-overview':scene.regionId));regionalCues?.setScene({scene,region,plant:crops.get(cropId),chapter,fullMap});updateRegionalObservation();requestDraw();return;}
+    regionalScene=scene;selected=null;
     const overview=scene.view==='home'||scene.view==='overview'||scene.overview===true;
     const all=data.regionalEnvironment?.regions||[],ids=scene.regionIds;
     regionalOverview?.set(overview?all.filter(r=>!Array.isArray(ids)||ids.includes(r.id)):[]);
     if(scene.regionId){
       if(scene.cropId&&crops.has(scene.cropId))cropId=scene.cropId;
       setRegionalCase(scene.regionId,{plantId:cropId,step:scene.step||0,move:false});
-      const r=activeCase?.region,focus=resolveRegionalGlobeCuePosition(scene,r);
-      const sampled=focus?{...r,lon:focus.lon,lat:focus.lat,name:focus.label}:r;
-      caseLayer?.set(sampled||null,cropId,{lessonStep:scene.step||0,move:scene.following!==false});
+      // Keep the plant at the course's environmental reference. Independent
+      // soil or water pixels have their own labelled evidence pointer.
+      caseLayer?.set(activeCase?.region||null,cropId,{lessonStep:scene.step||0,move:false});
     }else{setRegionalCase(null);if(overview)moveTo(15,12);}
     host.querySelector('.global-map-heading span').textContent='国家名作参照 · 标记是环境教学案例';
     const region=activeCase?.region,chapter=data.regionalNarration?.chapters?.find(c=>c.classId===(scene.view==='overview'?'regional-overview':scene.regionId));
     renderRegionalSceneCard(regionalCard,{scene:scene.view==='home'?null:scene,region,chapter,plant:crops.get(cropId),profile:profiles.get(cropId)});
     regionalCues?.setScene({scene,region,plant:crops.get(cropId),chapter,fullMap});
+    updateRegionalObservation();
     host.dataset.regionalScene=scene.view==='home'?'home':'lesson';
     if(mapReady)renderSvg();renderDataPresentation();api.onChange?.();api.onLayout?.();
+  }
+  function updateRegionalObservation(){
+    const state=regionalCues?.getState(),observation=state?.observation,scene=regionalScene,region=activeCase?.region;
+    host.dataset.regionalFocusField=observation?.field||'';host.dataset.regionalObservationTime=String(scene?.observation?.currentTime||0);host.dataset.regionalObservationPlaying=String(scene?.observation?.playing===true);
+    regionalReadout.update(observation,{region,active:enabled&&regionalFocus&&scene?.view!=='home'&&!scene?.comparison});
+    const focus=state?.focus,position=focus?[focus.lon,focus.lat].join(':'):'';
+    if(scene?.following===false)regionalFollowPosition='';else if(position&&position!==regionalFollowPosition){regionalFollowPosition=position;moveTo(focus.lon,focus.lat);}
+    if(fullMap&&observation&&state.focus)regionalFlatCues?.setScene({...observation,topic:observation.field,target:{...state.focus,kind:'teaching-point',label:state.focus.label||region?.name}},{fullMap:true});else regionalFlatCues?.clear();
   }
   function renderRegionalMapMeaning(target){
     target.replaceChildren();const overview=regionalScene?.view==='home'||regionalScene?.view==='overview'||regionalScene?.overview===true;
@@ -293,6 +311,7 @@ export function createGlobalEvidence(api){
   $('global-catalog-learn-tab').onclick=()=>setCatalogueTab('learn');$('global-catalog-browse-tab').onclick=()=>setCatalogueTab('browse');$('global-catalog-return').onclick=()=>{classroom.returnToLesson();setCatalogueTab('learn');};
   const miniSvg=$('global-svg'),proj=geoEquirectangular().translate([480,240]).scale(960/(2*Math.PI)),path=geoPath(proj);
   miniSvg.append(svg('rect',{width:960,height:480,fill:'#203747'}));const landLayer=svg('g'),dataLayer=svg('g'),outlineLayer=svg('g');miniSvg.append(landLayer,dataLayer,outlineLayer);
+  mapEvidenceCues=createMapEvidenceCues({globe,camera,globeRoot,vector,svgRoot:miniSvg,projection:proj,requestDraw});regionalFlatCues=createMapEvidenceCues({globe,camera,globeRoot,vector,svgRoot:miniSvg,projection:proj,requestDraw});
   for(const f of data.world.features)landLayer.append(svg('path',{d:path(f),fill:'#344952',stroke:'#78909a','stroke-width':'.4'}));
   const worldGrid=svg('g',{'pointer-events':'none',class:'global-world-reference-lines'});
   worldGrid.append(svg('path',{d:path(geoGraticule10()),fill:'none',stroke:'#b6c9cc','stroke-width':.45,opacity:.25}));
@@ -303,7 +322,7 @@ export function createGlobalEvidence(api){
   courseAnchors=createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vector,requestDraw,onSelect:selectCoursePlant});
   mapReferenceAnchors=createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vector,requestDraw,onSelect:(id,anchor)=>{globalContinuationIntent=false;audio.pause();following=false;updateFollow();moveTo(anchor.lon,anchor.lat);}});
   regionalCues=createRegionalGlobeCues({globe,camera,globeRoot,vector,requestDraw,onDetails:()=>setRegionalDetailExpanded(true)});
-  caseLayer=createRegionalMapLayer({globe,camera,globeRoot,vector,svgRoot:miniSvg,projection:proj,getContext:()=>({enabled:enabled&&(!courseFocus()||fullMap),fullMap}),moveTo,requestDraw,crops});
+  caseLayer=createRegionalMapLayer({globe,camera,globeRoot,vector,svgRoot:miniSvg,projection:proj,getContext:()=>({enabled:enabled&&(!courseFocus()||fullMap),fullMap,conciseLabel:regionalFocus}),moveTo,requestDraw,crops});
   const placeControl=node('label');placeControl.id='global-place-density-label';placeControl.append(document.createTextNode('地图地名'));const placeSelect=node('select');placeSelect.id='global-place-density';placeSelect.setAttribute('aria-label','地图地名密度');placeSelect.title='国名会自动避让；与标线文字重叠时优先显示国名，标线保留；指向小国也会显示名称';for(const [value,text] of [['major','主要国家'],['more','更多国家'],['off','关闭地名']]){const option=node('option',text);option.value=value;placeSelect.append(option);}placeSelect.value=placeDensity;placeControl.append(placeSelect);host.querySelector('.global-selects').append(placeControl);placeSelect.onchange=()=>{placeDensity=placeSelect.value;try{localStorage.setItem('plant-earth-place-density-v1',placeDensity);}catch{}geographicLabels.invalidate();geographicLabels.renderWorld();};
   mapReady=true;
   regionalOverview=createRegionalOverviewLayer({globe,camera,globeRoot,vector,svgRoot:miniSvg,projection:proj,requestDraw,getContext:()=>({enabled:enabled&&regionalFocus,fullMap,insets:regionalInsets()}),onPick:id=>regionalClassroom?.open({regionId:id})});
@@ -395,7 +414,7 @@ export function createGlobalEvidence(api){
     const first=b?.nativeCodes?.[0],f=regions.get(first);return [{title:'1 / 3 · 看全球记录',text:b?.status==='available'?c.name+'有 '+b.nativeCodes.length+' 个原生记录区、'+b.introducedCodes.length+' 个引入野生记录区。它们来自Kew二〇二六年六月快照；这是区域记录，不是处处覆盖。':'本条目没有接入可用的统一全球分布数据，地图不会补造范围。',code:null},{title:'2 / 3 · 看一个具体区域',text:f?(f.properties.nameZh+'是来源列出的原生记录区之一。'+(b.cultivatedOriginContext?'本植物存在驯化来源语境，应与今天的野生和栽培分布分开理解。':'引入野生记录则表示原生范围之外的野生出现，不能把它等同人工栽培。')):'当前缺少可用原生记录区；请阅读已有环境资料。',code:first},{title:'3 / 3 · 理解环境与限制',text:(b?.climateDescriptionZh?'Kew记录的主要生物群系是：'+b.climateDescriptionZh+'。':'')+(profile?.summary||c.needs)+' '+(profile?.misconception||c.limits),code:first}];
   }
   function updateTourButtons(){$('global-tour-prev').disabled=tourIndex<=0;$('global-tour-next').disabled=tourIndex>=2;$('global-tour-start').textContent=tourIndex<0?'按顺序看懂这张图':'重新看全球';}
-  function tourStep(index,{fromAudio=false}={}){if(!fromAudio)globalContinuationIntent=false;tourIndex=Math.max(0,Math.min(2,index));if(!fromAudio){audio.pause();following=true;updateFollow();if(activeAudioChapter){const rec=audioRecords.get(activeAudioChapter.id),offset=activeAudioChapter.beats.slice(0,tourIndex).reduce((n,b)=>n+b.text.length,0);audio.currentTime=timeAtCharacter(activeAudioChapter,rec,offset);lastCue=-1;syncAudio();return;}}const step=tourSteps()[tourIndex];$('global-tour-step').textContent=step.title;$('global-caption').textContent=step.text;choose(step.code);if(!step.code){showOverviewModel();moveTo(...overviewPoint());}updateTourButtons();}
+  function tourStep(index,{fromAudio=false}={}){if(!fromAudio)globalContinuationIntent=false;tourIndex=Math.max(0,Math.min(2,index));if(!fromAudio){audio.pause();following=true;updateFollow();if(activeAudioChapter){const rec=audioRecords.get(activeAudioChapter.id),offset=activeAudioChapter.beats.slice(0,tourIndex).reduce((n,b)=>n+b.text.length,0);audio.currentTime=timeAtCharacter(activeAudioChapter,rec,offset);lastCue=-1;syncAudio();return;}}const step=tourSteps()[tourIndex];$('global-tour-step').textContent=step.title;$('global-caption').textContent=step.text;choose(step.code);if(!step.code){showOverviewModel();moveTo(...overviewPoint());}updateTourButtons();renderDataPresentation();requestDraw();api.onLayout?.();}
   function close({silent=false}={}){if(reviewContext)setReviewContext(false);regionalCues?.clear();closeRegionalCourse({restore:false});globalContinuationIntent=false;if(!enabled)return;setCatalogueOpen(false);audio.pause();enabled=false;host.hidden=true;root.visible=false;label.hidden=true;renderDataPresentation();document.body.classList.remove('is-global-evidence');api.onClose?.({silent});api.onChange?.();if(!silent)returnFocus?.focus?.({preventScroll:true});}
   function open(id='rice',preferred){if(reviewContext)setReviewContext(false);mapViewChoice=null;mapDetailExpanded=false;closeRegionalCourse({restore:false});setRegionalCase(null);setCatalogueOpen(false);if(!enabled){returnFocus=document.activeElement;api.onOpen?.();enabled=true;host.hidden=false;document.body.classList.add('is-global-evidence');}changePlant(id,preferred);setFullMap(false,{force:true});$('global-exit').focus({preventScroll:true});}
   function setListOpen(value){const e=host.querySelector('.global-list-content');e.hidden=!value;$('global-list-toggle').setAttribute('aria-expanded',String(value));$('global-list-toggle').textContent=value?'收起地区列表':'展开地区列表';api.onLayout?.();}
@@ -403,15 +422,27 @@ export function createGlobalEvidence(api){
   function userExplore(){if(!enabled)return;regionalClassroom?.setFollowing?.(false);following=false;if(courseFocus()&&classScene?.scope==='biodiversity')classroom.setFollowing(false);if(courseFocus()&&classScene)renderClassScene();updateFollow();}
   function onPoint(lon,lat){if(regionalFocus){const point=regionalScene?.view==='home'?regionalOverview?.pick(lon,lat):null;if(point){regionalClassroom.open({regionId:point.id});return;}userExplore();return;}userExplore();const f=featureList().find(f=>geoContains(f,[lon,lat]));if(f)choose(codeFor(f),{move:false});}
   function paint(ctx,path){if(evidenceReady&&enabled&&!regionalFocus&&(!courseFocus()||classScene?.scope==='biodiversity')){const scale=mode==='production'?productionScale(prod(),metric):null;for(const f of featureList()){const code=codeFor(f),color=mode==='production'?scale.color(valueFor(recordFor(code),metric)):colorFor(code);ctx.globalAlpha=1;ctx.fillStyle=color;ctx.beginPath();path(f);ctx.fill();ctx.strokeStyle='#82959b';ctx.lineWidth=.7;ctx.stroke();}if(selected){const f=(mode==='production'?countries:regions).get(selected);if(f){ctx.strokeStyle=C.selected;ctx.lineWidth=4;ctx.beginPath();path(f);ctx.stroke();}}}const reference=teachingGeography(),country=reference?.id&&countries.get(reference.id);paintedCountryId=reference?.id||null;if(country){ctx.globalAlpha=1;ctx.strokeStyle='#f4dda0';ctx.lineWidth=3;ctx.beginPath();path(country);ctx.stroke();}}
-  function beforeRender(){if(!enabled||!model||regionalFocus||courseFocus()||reviewContext){if(model)model.visible=false;label.hidden=true;return;}const p=vector(model.userData.lon,model.userData.lat,1.04).applyMatrix4(globe.matrixWorld),front=p.clone().normalize().dot(camera.position.clone().sub(p).normalize())>.2;model.visible=front&&!fullMap;label.hidden=!front||fullMap;if(!front)return;model.scale.setScalar((camera.top-camera.bottom)/globeRoot.clientHeight*(innerWidth<761?44:64));model.quaternion.copy(globe.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.18,-.35,0)));const screen=p.project(camera);label.style.left=(screen.x+1)*globeRoot.clientWidth/2+'px';label.style.top=((1-screen.y)*globeRoot.clientHeight/2+35)+'px';}
+  function beforeRender(){if(!enabled||!model||regionalFocus||courseFocus()||reviewContext||mapObservation?.target?.kind==='global'){if(model)model.visible=false;label.hidden=true;return;}const p=vector(model.userData.lon,model.userData.lat,1.04).applyMatrix4(globe.matrixWorld),front=p.clone().normalize().dot(camera.position.clone().sub(p).normalize())>.2;model.visible=front&&!fullMap;label.hidden=!front||fullMap;if(!front)return;model.scale.setScalar((camera.top-camera.bottom)/globeRoot.clientHeight*(innerWidth<761?44:64));model.quaternion.copy(globe.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.18,-.35,0)));const screen=p.project(camera);label.style.left=(screen.x+1)*globeRoot.clientWidth/2+'px';label.style.top=((1-screen.y)*globeRoot.clientHeight/2+35)+'px';}
   function setFullMap(value,{manual=false,force=false}={}){
     if(manual){mapViewChoice=value?'map':'globe';try{localStorage.setItem('plant-earth-global-map-view-v1',mapViewChoice);}catch{}}
     fullMap=force?!!value:mapViewChoice?mapViewChoice==='map':!!value;$('global-map').hidden=!fullMap;
     $('global-map-toggle').setAttribute('aria-pressed',String(fullMap));$('global-map-toggle').textContent='展开地图';$('global-globe-toggle').setAttribute('aria-pressed',String(!fullMap));
     host.dataset.mapView=fullMap?'map':'globe';document.body.classList.toggle('global-show-world',fullMap);
-    renderClassRoute();renderClassScene();if(regionalFocus&&regionalScene){const region=activeCase?.region,chapter=data.regionalNarration?.chapters?.find(c=>c.classId===(regionalScene.view==='overview'?'regional-overview':regionalScene.regionId));regionalCues?.setScene({scene:regionalScene,region,plant:crops.get(cropId),chapter,fullMap});}renderDataPresentation();geographicLabels.invalidate();geographicLabels.renderWorld();api.onLayout?.();requestDraw();reportMap();
+    renderClassRoute();renderClassScene();if(regionalFocus&&regionalScene){const region=activeCase?.region,chapter=data.regionalNarration?.chapters?.find(c=>c.classId===(regionalScene.view==='overview'?'regional-overview':regionalScene.regionId));regionalCues?.setScene({scene:regionalScene,region,plant:crops.get(cropId),chapter,fullMap});updateRegionalObservation();}renderDataPresentation();geographicLabels.invalidate();geographicLabels.renderWorld();api.onLayout?.();requestDraw();reportMap();
   }
   function toggleMap(){setFullMap(true,{manual:true});}
+  function updateMapObservation(){
+    const active=enabled&&!regionalFocus&&!courseFocus()&&!reviewContext&&evidenceReady;
+    const chapter=activeAudioChapter||audioChapters.get(cropId),record=chapter&&audioRecords.get(chapter.id);
+    if(!active||!chapter||!record||!activeAudioChapter&&tourIndex<0){mapObservation=null;mapReadout.clear();mapEvidenceCues?.clear();host.dataset.mapObservation='false';return;}
+    const previewIndex=Math.max(0,Math.min(chapter.beats.length-1,tourIndex)),offset=chapter.beats.slice(0,previewIndex).reduce((sum,beat)=>sum+beat.text.length,0),time=activeAudioChapter?audio.currentTime:timeAtCharacter(chapter,record,offset);
+    mapObservation=resolveMapObservation({chapter,recording:record,currentTime:time,plant:current(),production:prod(),distribution:dist(),profile:profiles.get(cropId),data,mode,metric,selected,preview:!activeAudioChapter,previewStep:tourIndex});
+    if(mapObservation){mapObservation={...mapObservation,period:mapObservation.period||mapObservation.values?.[0]?.period||'',sourceUrl:mapObservation.sourceUrl||mapObservation.values?.[0]?.sourceUrl||''};}
+    mapReadout.update(mapObservation,{active});mapEvidenceCues?.setScene(mapObservation,{fullMap});
+    const target=mapObservation?.target,position=target&&Number.isFinite(target.lon)&&Number.isFinite(target.lat)?[target.kind,target.code,target.lon,target.lat].join(':'):'';
+    if(!following)mapFollowPosition='';else if(position&&position!==mapFollowPosition){mapFollowPosition=position;moveTo(target.lon,target.lat);}
+    host.dataset.mapObservation=String(!!mapObservation);host.dataset.mapObservationTopic=mapObservation?.topic||'';host.dataset.mapObservationTarget=mapObservation?.target?.code||'';host.dataset.mapObservationTime=String(time);host.dataset.mapObservationPlaying=String(!!activeAudioChapter&&!audio.paused);
+  }
 
   function syncAudio(){if(!enabled||!activeAudioChapter)return;const t=audio.currentTime,r=audioRecords.get(activeAudioChapter.id),duration=Number.isFinite(audio.duration)?audio.duration:r?.duration||0;$('global-audio-time').textContent=Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');$('global-audio-seek').value=String(duration?t/duration*1000:0);const offset=characterAtTime(activeAudioChapter,r,t);let n=0,begin=0;activeAudioChapter.beats?.forEach((b,i)=>{if(offset>=begin)n=i;begin+=b.text.length;});if(n!==lastCue){lastCue=n;tourIndex=n;const beat=activeAudioChapter.beats[n];if(following){// Keep the user's view choice while the recording changes geographic focus.
         if(beat.mode&&beat.mode!==mode){mode=beat.mode;selected=null;render();api.onChange?.();}choose(beat.regionKey||null);if(!beat.regionKey){showOverviewModel();moveTo(...(beat.focus?[beat.focus.lon,beat.focus.lat]:overviewPoint()));}}$('global-tour-step').textContent=(introContext?'读图说明 · ':'')+(n+1)+' / 3 · '+(beat.title||['看全球','看地区','理解环境'][n]);if(following&&mapDetailExpanded&&beat.action==='environment'){$('global-environment').open=true;host.querySelector('.global-panel').scrollTop=Math.max(0,$('global-environment').offsetTop-12);}updateTourButtons();}
@@ -458,6 +489,7 @@ export function createGlobalEvidence(api){
   function getVisualFocus(){
     if(!enabled)return null;
     if(regionalFocus){const point=regionalCues?.getState().focus,state=regionalClassroom?.getState();return point?{...point,id:'region:'+state.regionId+':'+state.step,playing:state.playing,following:state.following,fullMap}:null;}
+    if(!courseFocus()&&mapObservation?.target&&Number.isFinite(mapObservation.target.lon)&&Number.isFinite(mapObservation.target.lat)){const point=mapObservation.target;return {...point,id:'map-evidence:'+point.code,kind:'geography',playing,following,fullMap};}
     const anchor=courseAnchors?.getState().anchors.find(a=>a.active)||mapReferenceAnchors?.getState().anchors.find(a=>a.active);
     if(anchor)return {id:anchor.id,lon:anchor.lon,lat:anchor.lat,kind:'plant',playing:reviewContext?false:courseFocus()?coursePlaying:playing,following,fullMap};
     if(activeCase)return {id:'case:'+activeCase.region.id+':'+cropId,lon:activeCase.region.lon,lat:activeCase.region.lat,kind:'plant',playing:courseFocus()?coursePlaying:playing,following,fullMap};
@@ -469,5 +501,5 @@ export function createGlobalEvidence(api){
     if(stage==='map'){task.append(node('strong','这一站：读懂一张真实地图'),node('p','先选一个植物，找到一个地区；读出年份、单位和记录含义，再区分“有记录”与“为什么适合”。'));const next=node('button','观察后，前往综合回顾');next.onclick=()=>api.onCourseNext?.();task.append(next);}renderClassScene();
   }
   function restoreMap(location={}){mapViewChoice=null;mapDetailExpanded=false;if(crops.has(location.cropId))changePlant(location.cropId,location.mode);if(['production','area'].includes(location.metric))metric=location.metric;if(location.mode==='botanical'||(location.mode==='production'&&pp.has(cropId)))mode=location.mode;render();const source=mode==='production'?countries:regions;if(location.selected&&source.has(location.selected))choose(location.selected);if(Number.isInteger(location.tourIndex))tourIndex=Math.max(-1,Math.min(2,location.tourIndex));if(location.caseRegionId)setRegionalCase(location.caseRegionId,{move:true});else setRegionalCase(null);setFullMap(location.fullMap===true,{force:true});if(tourIndex>=0){const step=tourSteps()[tourIndex];$('global-tour-step').textContent=step.title;$('global-caption').textContent=step.text;}updateTourButtons();reportMap();}
-  return {open,close,openRegionalCourse,playRegionalCourse:()=>regionalFocus?regionalClassroom?.play():false,getRegionalCount:()=>data.regionalEnvironment?.regions?.length||0,getRegionalState:()=>regionalClassroom?.getState(),setMapView:view=>setFullMap(view==='map',{manual:true}),setRegionalCase,openBiodiversity:(id,location)=>{closeRegionalCourse({restore:false});classroom.openBiodiversity(id,location);setCatalogueTab('learn');setCatalogueOpen(true);},playCurrentCourse:()=>classroom.playCurrentCourse(),playGlobalNarration:()=>playAudio(),pause:()=>{globalContinuationIntent=false;audio.pause();classroom.pause();regionalClassroom?.pause();},setGuidedStage,restoreMap,openCatalogue:()=>{setCatalogueTab('browse');setCatalogueOpen(true);},getClassUI:()=>classroom.getUIState(),openClassroom:(id,location)=>{closeRegionalCourse({restore:false});if(location)classroom.restoreUI(location);else if(id)classroom.showClass(id);else classroom.showHome();setCatalogueTab('learn');setCatalogueOpen(true);},isEnabled:()=>enabled,onPoint,userExplore,paint,beforeRender:()=>{if((teachingGeography()?.id||null)!==paintedCountryId)api.onChange?.();beforeRender();courseAnchors?.beforeRender();mapReferenceAnchors?.beforeRender();caseLayer?.beforeRender();regionalCues?.beforeRender();regionalOverview?.beforeRender();geographicLabels.beforeRender();},getVisualFocus,getCoursePresentation:()=>({focused:courseFocus(),detailExpanded:courseDetailIsExpanded(),requestedExpanded:courseDetailExpanded,classId:classScene?.classId,step:classScene?.step,fullMap,anchors:courseAnchors?.getState()}),setCourseDetailExpanded,setReviewContext,setRegionalDetailExpanded,setMapDetailExpanded,getDataPresentation:()=>({reviewContext,regionalFocus,regionalDetailExpanded,mapDetailExpanded,fullMap,manualMapView:mapViewChoice,regionalScene,cues:regionalCues?.getState(),referenceAnchors:mapReferenceAnchors?.getState()}),getInsets:()=>reviewContext?reviewInsets():regionalFocus?regionalInsets():courseFocus()?courseInsets():dataInsets(),getState:()=>({enabled,cropId,cropName:current()?.name,mode,metric,selected,fullMap,mapViewChoice,tourIndex,caseRegionId:activeCase?.region.id||null,regionalFocus,regionalCourse:regionalClassroom?.getState(),playing,following,placeDensity,geographicLabels:geographicLabels.getState()})};
+  return {open,close,openRegionalCourse,playRegionalCourse:()=>regionalFocus?regionalClassroom?.play():false,getRegionalCount:()=>data.regionalEnvironment?.regions?.length||0,getRegionalState:()=>regionalClassroom?.getState(),setMapView:view=>setFullMap(view==='map',{manual:true}),setRegionalCase,openBiodiversity:(id,location)=>{closeRegionalCourse({restore:false});classroom.openBiodiversity(id,location);setCatalogueTab('learn');setCatalogueOpen(true);},playCurrentCourse:()=>classroom.playCurrentCourse(),playGlobalNarration:()=>playAudio(),pause:()=>{globalContinuationIntent=false;audio.pause();classroom.pause();regionalClassroom?.pause();},setGuidedStage,restoreMap,openCatalogue:()=>{setCatalogueTab('browse');setCatalogueOpen(true);},getClassUI:()=>classroom.getUIState(),openClassroom:(id,location)=>{closeRegionalCourse({restore:false});if(location)classroom.restoreUI(location);else if(id)classroom.showClass(id);else classroom.showHome();setCatalogueTab('learn');setCatalogueOpen(true);},isEnabled:()=>enabled,onPoint,userExplore,paint,beforeRender:()=>{if((teachingGeography()?.id||null)!==paintedCountryId)api.onChange?.();beforeRender();courseAnchors?.beforeRender();mapReferenceAnchors?.beforeRender();caseLayer?.beforeRender();regionalCues?.beforeRender();regionalOverview?.beforeRender();geographicLabels.beforeRender();mapEvidenceCues?.beforeRender();regionalFlatCues?.beforeRender();},getVisualFocus,getCoursePresentation:()=>({focused:courseFocus(),detailExpanded:courseDetailIsExpanded(),requestedExpanded:courseDetailExpanded,classId:classScene?.classId,step:classScene?.step,fullMap,anchors:courseAnchors?.getState()}),setCourseDetailExpanded,setReviewContext,setRegionalDetailExpanded,setMapDetailExpanded,getDataPresentation:()=>({reviewContext,regionalFocus,regionalDetailExpanded,mapDetailExpanded,fullMap,manualMapView:mapViewChoice,regionalScene,cues:regionalCues?.getState(),referenceAnchors:mapReferenceAnchors?.getState()}),getInsets:()=>reviewContext?reviewInsets():regionalFocus?regionalInsets():courseFocus()?courseInsets():dataInsets(),getState:()=>({enabled,cropId,cropName:current()?.name,mode,metric,selected,fullMap,mapViewChoice,tourIndex,caseRegionId:activeCase?.region.id||null,regionalFocus,regionalCourse:regionalClassroom?.getState(),playing,following,placeDensity,geographicLabels:geographicLabels.getState()})};
 }

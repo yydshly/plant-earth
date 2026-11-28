@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-29",
+  "purposeZh": "说明地区课堂中随原录音切换的真实数据、地理定位与机制符号。",
+  "scope": {
+    "regions": 89,
+    "recordedChapters": 90,
+    "narratedBeats": 270,
+    "literalCueChecks": 1997,
+    "valueChecks": 1785,
+    "clockChecks": 5344,
+    "playerClockBridgeChecks": 1350,
+    "countMeaningZh": "提示根据原讲稿字面位置选择，数值检查包括多时点复查，不等于新增独立数据点、现场样本或适生区域。"
+  },
+  "preservedEvidence": {
+    "transcriptsChanged": false,
+    "recordingsChanged": false,
+    "providerCuesChanged": false,
+    "regionalValuesChanged": false,
+    "coordinatesChanged": false,
+    "sourceSnapshotSha256": "2deec8be8a1f34115b75c639f6a59ed2c7d9a7716c641a635c5b86f7ac5e80ad",
+    "fingerprintMeaningZh": "data.js中regionalEnvironment与regionalNarration原对象的JSON序列化SHA256；覆盖地区数值、地区经纬度、原讲稿、活动录音引用与提供方字幕清单。"
+  },
+  "clockAndFocusZh": "沿用提供方原句段时点；句内提示根据UTF-16文字位置估算，不是新增逐词强制对齐。新字幕句开始、而本句目标词尚未到达时回到地区定位，不保留上一句的数值或器官。暂停、跳回与恢复播放均由同一录音时刻重建。",
+  "readoutRules": [
+    "气温取原地区monthly.tMeanC；降水取monthly.precipMmDay。保留原单位，mm/天不冒充月总雨量。月份来自原句或原spokenFacts；未明说月份时以已记录的冷暖或干湿月份作数据背景。",
+    "每个土壤标量只在soil.status为available时显示，保留0–5 cm模型层与250 m预测的含义。documented、not-applicable与缺项分别表达；不从土类、邻点或植物外形填造数值。",
+    "根区、附生根、水底基质和海床符号是功能示意，不能由表土质地推算实际根深、排水量、盐度或根区含水率。附生根不套用埋土根图，海草不套用陆地根区。",
+    "JRC出现频率只引用surfaceWaterSample.occurrencePct，0%与缺项不同。独立参照水面使用referenceWaterSample自己的坐标与值；既不合并主点，也不证明其向教学地区或植物供水。",
+    "0%表示该像元未检出开阔水面，不等于无地下水、无灌溉、根区无水或植物不存在。水面频率不是水深、盐度、流量、可用水量或适生评分。",
+    "海洋课程中周边空气气候只作背景，不能当作水温、透明度或水下光实测。需要专项监测的海床、水深、盐度与潮汐指标明确保留缺项。",
+    "球上符号按当前主题显隐。雨季图使用实际逐月平均日降水的相对柱形；不在所有气候地区固定画成正在下雨的云雨。表土pH、质地和水面频率指示采用实际源值；其他根、水和光线符号不按实测几何或过程速度缩放。",
+    "国家与地区位置来自原教学案例。环境数据、植物原生引入记录、农业国家统计与地块适宜性属于不同证据，不能相互替代。"
+  ],
+  "sourceInheritanceZh": "各地区的气候、土壤、水源与植物解释继续继承原regionalEnvironment和regionalNarration中的sourceUrl、sources、spokenFacts及evidenceFingerprint；本轮不重新计算或下载并替换这些数值。数据期间沿用原文件元数据，而非把旧网页介绍的期间套入新版数据。",
+  "sources": [
+    {
+      "title": "NASA POWER · Climatology API",
+      "url": "https://power.larc.nasa.gov/docs/services/api/temporal/climatology/",
+      "supportsZh": "长期气候API、点位查询与气象参数来源；具体地区2001–2025期间及T2M/PRECTOTCORR单位仍取本项目原响应元数据。"
+    },
+    {
+      "title": "ISRIC · SoilGrids layers",
+      "url": "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html",
+      "supportsZh": "pH、砂粒和黏粒的单位换算，0–5 cm等标准层位，以及空间预测的不确定性。"
+    },
+    {
+      "title": "EC JRC · Global Surface Water FAQ",
+      "url": "https://global-surface-water.appspot.com/faq",
+      "supportsZh": "卫星观测的是可从太空看见的开阔地表水，使用Landsat数据；不是地下水或根区供水观测。此FAQ历史介绍期间不替代本项目v1.5原像元文件的1984–2024元数据。"
+    },
+    {
+      "title": "EC JRC · Global Surface Water download",
+      "url": "https://global-surface-water.appspot.com/download",
+      "supportsZh": "原水面发生频率资料、版本与下载入口；主点和参照像元保留各自源文件与取样坐标。"
+    }
+  ],
+  "limitations": [
+    "不能从这些代表地区推导全球全部植物的完整适生范围。",
+    "没有把长期格点气候称为当地今日天气或气象站实测。",
+    "没有把机制符号或根区剖面称为现场地形、植株解剖或地下水重建。",
+    "自动时钟与数值检查不能代替成年首次使用者的理解验收。"
+  ]
+}

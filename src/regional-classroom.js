@@ -1,5 +1,6 @@
 import {createClassIntroPlayer} from './class-intro-player.js';
 import {renderClimateChart,renderRegionalEvidence,normalizedClimate} from './regional-evidence-view.js';
+import {regionalCourseObservation} from './regional-course-clock.js';
 
 const text=value=>typeof value==='string'?value:typeof value?.label==='string'?value.label:typeof value?.name==='string'?value.name:'';
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
@@ -44,10 +45,11 @@ export function createRegionalClassroom({container,playerContainer,data={},crops
   if(!container)throw new TypeError('A regional classroom container is required');
   const cropMap=crops instanceof Map?crops:new Map((crops||data.crops||[]).map(crop=>[crop.id,crop]));
   const regions=regionalCourseCatalogue(data.regionalEnvironment).map(region=>({...region,searchText:region.cropIds.map(id=>cropMap.get(id)?.name||id).join(' ')})),byId=new Map(regions.map(region=>[region.id,region]));
-  const pack=data.regionalNarration||{},chapters=new Map((pack.chapters||[]).map(chapter=>[chapter.classId||chapter.regionId,chapter])),profiles=new Map((data.environment?.profiles||[]).map(profile=>[profile.id,profile]));
+  const pack=data.regionalNarration||{},chapters=new Map((pack.chapters||[]).map(chapter=>[chapter.classId||chapter.regionId,chapter])),profiles=new Map((data.environment?.profiles||[]).map(profile=>[profile.id,profile])),recordings=new Map((pack.manifest?.chapters||[]).map(recording=>[recording.id,recording]));
   const overviewId=chapters.has('regional-overview')?'regional-overview':null;
   let enabled=false,view='home',regionId=null,step=0,following=true,status='',comparisonCropId=null,filters={continent:'',environment:'',cropId:'',query:''};
   let destroyed=false,readingFollow=true,automaticPlayback=false,followFrame=0,followEpoch=0;
+  let lastObservation=null,reportingObservation=false;
   const header=el('header',null,'regional-course-header'),toolbar=el('div',null,'regional-course-toolbar'),audioHost=el('div',null,'regional-course-audio'),content=el('div',null,'regional-course-content');
   container.classList.add('regional-classroom');container.setAttribute('aria-label','全球真实地区课程');container.hidden=true;container.replaceChildren(header,toolbar,audioHost,content);audioHost.hidden=true;
   // Keep the existing media/player mounted while the reading drawer folds.
@@ -57,8 +59,15 @@ export function createRegionalClassroom({container,playerContainer,data={},crops
   const name=id=>cropMap.get(id)?.name||id;
   const selectedRegion=()=>byId.get(view==='overview'?chapterFor()?.beats?.[step]?.action?.regionId:regionId);
   const intro=createClassIntroPlayer({container:audioHost,pack:{...pack,chapters:[...(pack.chapters||[])].map(chapter=>({...chapter,classId:chapter.classId||chapter.regionId}))},
-    labels:{listen:'听地区讲解',pause:'暂停地区讲解',resume:'继续地区讲解',seek:'地区课程音频进度',rate:'地区课程语速',note:'MiniMax 配音 · 字幕使用配音句段时间，地图按气候、土壤、水源三幕跟随。',autoLabel:'连续听讲，接着比较下一地区',autoAriaLabel:'地区课程连续听讲',autoOnNote:' 连续听讲已开启，本地区结束后接下一地区。',autoOffNote:' 连续听讲已关闭，本地区播完停下。',sentenceCaptions:true},
+    labels:{listen:'听地区讲解',pause:'暂停地区讲解',resume:'继续地区讲解',seek:'地区课程音频进度',rate:'地区课程语速',note:'MiniMax 配音 · 字幕采用原句段时间，地理与数据看点随当前讲解切换。',autoLabel:'连续听讲，接着比较下一地区',autoAriaLabel:'地区课程连续听讲',autoOnNote:' 连续听讲已开启，本地区结束后接下一地区。',autoOffNote:' 连续听讲已关闭，本地区播完停下。',sentenceCaptions:true},
     onPlayingChange:value=>{if(value){if(!automaticPlayback)readingFollow=true;automaticPlayback=false;if(comparisonCropId){comparisonCropId=null;status='';renderLesson();scene();report();}queueFollowScroll();}else cancelFollowScroll();onPlayingChange?.(value);},
+    onPosition:position=>{
+      if(destroyed||reportingObservation||!enabled||view==='home'||comparisonCropId||position.step!==step||position.chapter?.id!==chapterFor()?.id)return;
+      lastObservation=regionalCourseObservation(position,recordings.get(position.chapter.id),{region:selectedRegion(),cropId:chapterFor()?.cropId});
+      // The existing player calls this for timeupdate, play, pause and seeks.
+      // Updating a readout must not rebuild the lesson or scroll its reader.
+      reportingObservation=true;try{scene();}finally{reportingObservation=false;}
+    },
     onStep:index=>{if(!enabled||view==='home'||step===index)return;step=index;status='';renderLesson();report();scene();queueFollowScroll();},
     onEnded:result=>{
       const expected=view==='overview'?overviewId:regionId;if(!enabled||view==='home'||result.classId!==expected)return;
@@ -87,12 +96,13 @@ export function createRegionalClassroom({container,playerContainer,data={},crops
   function report(){const state=getState();onProgress?.(state);onChange?.(state);}
   function scene(){
     if(!enabled)return;
-    if(view==='home'){onScene?.({scope:'regional',view,overview:true,regionIds:visibleRegions().map(region=>region.id),regionId:null,cropId:null,title:'全球地区案例',text:'先选大洲、环境或植物，再用一个真实地区连接数据与解释。',following});return;}
+    if(view==='home'){onScene?.({scope:'regional',view,overview:true,regionIds:visibleRegions().map(region=>region.id),regionId:null,cropId:null,title:'全球地区案例',text:'先选大洲、环境或植物，再用一个真实地区连接数据与解释。',following,observation:null});return;}
     const chapter=chapterFor(),beat=chapter?.beats?.[step],region=selectedRegion();if(!region)return;
     const action=beat?.action||{},cropId=comparisonCropId||action.cropId||chapter?.cropId||region.cropIds[0]||null;
     onScene?.({scope:'regional',view,overview:view==='overview',regionId:region.id,cropId,cropIds:region.cropIds,step,evidence:action.evidence||STEPS[step].id,
       lon:finite(action.lon)?action.lon:region.lon,lat:finite(action.lat)?action.lat:region.lat,teachingContext:action.teachingContext,teachingClaim:comparisonCropId?null:action.teachingClaim,
-      title:region.name+' · '+(comparisonCropId?'对照'+name(comparisonCropId)+' · ':'')+STEPS[step].title,text:comparisonCropId?plantRequirements(comparisonCropId,STEPS[step].id):beat?.text||explanation(region,chapter,STEPS[step].id),comparison:!!comparisonCropId,following});
+      title:region.name+' · '+(comparisonCropId?'对照'+name(comparisonCropId)+' · ':'')+STEPS[step].title,text:comparisonCropId?plantRequirements(comparisonCropId,STEPS[step].id):beat?.text||explanation(region,chapter,STEPS[step].id),comparison:!!comparisonCropId,following,
+      observation:!comparisonCropId&&lastObservation?.chapterId===chapter?.id&&lastObservation.step===step?lastObservation:null});
   }
   function explanation(region,chapter,key){return text(chapter?.explanations?.[key])||text(region.mechanisms?.[key])||text(region[key+'Mechanism'])||text(region.teaching?.[key])||text(chapter?.beats?.[STEPS.findIndex(s=>s.id===key)]?.text)||STEPS.find(s=>s.id===key).read;}
   function relationMeaning(region){const kinds=new Set((region.relations||[]).map(row=>row.kind));return [kinds.has('country-production-context')?'国家商品生产背景，不是采样点种植记录':'',kinds.has('mechanism-comparison')?'机制比较，不宣称该植物在本点出现':''].filter(Boolean).join('；');}
@@ -162,18 +172,18 @@ export function createRegionalClassroom({container,playerContainer,data={},crops
   }
   function selectStep(index){if(!enabled||view==='home')return;readingFollow=false;cancelFollowScroll();step=Math.max(0,Math.min(2,Math.trunc(index)));intro.seekStep(step);status='';renderLesson();report();scene();}
   function selectRegion(id,{play=false,automatic=false}={}){
-    const region=byId.get(id);if(!region)return false;const previous=selectedRegion()?.name;intro.pause();comparisonCropId=null;regionId=id;view='lesson';step=0;following=true;status=automatic&&previous?previous+'讲解结束，接着比较'+region.name+'。':'';
+    const region=byId.get(id);if(!region)return false;const previous=selectedRegion()?.name;intro.pause();lastObservation=null;comparisonCropId=null;regionId=id;view='lesson';step=0;following=true;status=automatic&&previous?previous+'讲解结束，接着比较'+region.name+'。':'';
     if(!visibleRegions().some(region=>region.id===id))filters={continent:'',environment:'',cropId:'',query:''};
     intro.setClass(id);intro.seekStep(0);renderLesson();report();scene();if(!automatic)container.scrollTo?.({top:0});if(play)startPlayback({automatic});return true;
   }
-  function startOverview(){if(!enabled||!overviewId)return false;intro.pause();comparisonCropId=null;view='overview';regionId=null;step=0;following=true;status='';intro.setClass(overviewId);intro.seekStep(0);renderLesson();report();scene();container.scrollTo?.({top:0});startPlayback();return true;}
-  function showHome(){intro.pause();comparisonCropId=null;view='home';status='';renderHome();report();scene();container.scrollTo?.({top:0});}
+  function startOverview(){if(!enabled||!overviewId)return false;intro.pause();lastObservation=null;comparisonCropId=null;view='overview';regionId=null;step=0;following=true;status='';intro.setClass(overviewId);intro.seekStep(0);renderLesson();report();scene();container.scrollTo?.({top:0});startPlayback();return true;}
+  function showHome(){intro.pause();lastObservation=null;comparisonCropId=null;view='home';status='';renderHome();report();scene();container.scrollTo?.({top:0});}
   function open(options={}){
     if(destroyed)return false;enabled=true;container.hidden=false;container.dataset.enabled='true';intro.pause();following=true;status='';
     if(options.cropId)filters={continent:'',environment:'',cropId:options.cropId,query:''};
     if(options.regionId&&byId.has(options.regionId))selectRegion(options.regionId);else showHome();return true;
   }
-  function close(){cancelFollowScroll();intro.pause();audioHost.hidden=true;if(!enabled)return;comparisonCropId=null;enabled=false;container.hidden=true;container.dataset.enabled='false';onScene?.(null);onClose?.();onChange?.(getState());}
+  function close(){cancelFollowScroll();intro.pause();lastObservation=null;audioHost.hidden=true;if(!enabled)return;comparisonCropId=null;enabled=false;container.hidden=true;container.dataset.enabled='false';onScene?.(null);onClose?.();onChange?.(getState());}
   function pause(){cancelFollowScroll();intro.pause();}
   function play(){if(!enabled||destroyed)return Promise.resolve(false);if(view==='home'){const first=visibleRegions()[0];if(!first)return Promise.resolve(false);selectRegion(first.id);}return startPlayback();}
   function getState(){const region=selectedRegion(),chapter=chapterFor(),action=chapter?.beats?.[step]?.action,narrationCropId=action?.cropId||chapter?.cropId||region?.cropIds?.[0]||null;return {enabled,view,regionId:view==='overview'?action?.regionId||null:regionId,cropId:comparisonCropId||narrationCropId,narrationCropId,comparisonCropId,step,evidence:STEPS[step].id,following,readingFollow,playing:intro.isPlaying(),filters:{...filters},order:visibleRegions().map(region=>region.id),totalRegions:regions.length};}

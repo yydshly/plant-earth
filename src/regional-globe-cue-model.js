@@ -1,3 +1,4 @@
+import {resolveRegionalObservation} from './regional-observation-model.js';
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
 const list=value=>Array.isArray(value)?value:[];
 const point=value=>value&&finite(value.lon)&&finite(value.lat)&&value.lon>=-180&&value.lon<=180&&value.lat>=-90&&value.lat<=90;
@@ -6,18 +7,20 @@ const stepKind=scene=>['climate','soil','water'].includes(scene?.evidence)?scene
 
 /** A location is always copied from an existing evidence record. It is not a
  * newly geocoded plant observation or a model of its full distribution. */
-export function resolveRegionalGlobeCuePosition(scene,region){
+export function resolveRegionalGlobeCuePosition(scene,region,observation){
   if(!scene||!region||!point(region)||scene.view==='home')return null;
+  if(!observation&&scene.observation)observation=resolveRegionalObservation({scene,region});
   const kind=stepKind(scene);let source=region,label=region.name+' · 气候教学位置',positionSource='climate-region';
   if(kind==='soil'){
     const soil=region.soil||{};
-    if(soil.status==='available'&&finite(soil.sampleLon)&&finite(soil.sampleLat)){source={lon:soil.sampleLon,lat:soil.sampleLat};positionSource='soil-sample';}
+    if(soil.status==='available'&&finite(soil.sampleLon)&&finite(soil.sampleLat)&&(!scene.observation||['ph','texture','soil-depth'].includes(observation?.field))){source={lon:soil.sampleLon,lat:soil.sampleLat};positionSource='soil-sample';}
     else positionSource='soil-region';
     label=region.name+(positionSource==='soil-sample'?' · 表土模型取样':soil.status==='available'?' · 土壤地区背景':' · 实际基质需另查');
   }else if(kind==='water'){
     const sample=region.water?.surfaceWaterSample;
-    if(point(sample)){source=sample;positionSource='water-sample';}else positionSource='water-region';
-    label=region.name+(positionSource==='water-sample'?' · 水面像元取样':' · 水源教学位置');
+    if(observation?.referenceFocused&&point(observation.target)){source=observation.target;positionSource='reference-water';}
+    else if(point(sample)&&(!scene.observation||observation?.field==='surface-water')){source=sample;positionSource='water-sample';}else positionSource='water-region';
+    label=positionSource==='reference-water'?(region.water?.referenceWaterName||'独立参照水面')+' · 卫星像元':region.name+(positionSource==='water-sample'?' · 水面像元取样':' · 水源教学位置');
   }
   return point(source)?{lon:source.lon,lat:source.lat,label,kind,positionSource}:null;
 }
@@ -26,7 +29,7 @@ export function resolveRegionalGlobeCuePosition(scene,region){
  * symbols explain the topic; they do not measure root depth, weather or water
  * volume. Values are never filled from neighbouring or unrelated datasets. */
 export function resolveRegionalGlobeCues({scene,region,plant,chapter}={}){
-  const focus=resolveRegionalGlobeCuePosition(scene,region);if(!focus)return null;
+  const observation=resolveRegionalObservation({scene,region,plant,chapter}),focus=resolveRegionalGlobeCuePosition(scene,region,observation);if(!focus)return null;
   const kind=focus.kind,values=[],lines=[],references=[];let sourceUrl=null,period='',dataNote='',scopeNote='';
   if(kind==='climate'){
     const climate=region.climate||{},months=list(climate.monthly).filter(m=>finite(m.tMeanC)&&finite(m.month));
@@ -74,6 +77,7 @@ export function resolveRegionalGlobeCues({scene,region,plant,chapter}={}){
     if(marine){lines.splice(0,lines.length,claim);scopeNote=kind==='climate'?'周边空气气候只作背景；本点无水温、透明度实测。':kind==='soil'?'本点无海床底质实测，陆地表土不适用。':'水面频率不是水深、盐度或潮汐监测。';dataNote=kind==='climate'?`${period} · 周边空气背景，非水下监测`:'海洋生境机制 · 当地监测缺项见地区资料';}
     else lines.unshift(claim);
   }
-  const coordinateMeaning=focus.positionSource==='climate-region'?'地区气候教学位置':focus.positionSource==='soil-sample'?'表土模型取样位置，非植株或根旁实测':focus.positionSource==='soil-region'?'地区背景位置，土壤数据不适用或未另定位采样':focus.positionSource==='water-sample'?'卫星开阔水面像元取样位置，非植株观测':'地区水源背景位置，未定位卫星像元';
-  return {missingLabel:kind==='soil'?(region.soil?.status==='documented'?'表土数值缺项':region.soil?.status==='not-applicable'?'本例不适用':'数值待补'):'数值待补',kind,teachingContext:marine?'marine':'terrestrial',focus,title:`${plant?.name?plant.name+' · ':''}${marine?({climate:'水下光',soil:'海床与扎根',water:'潮汐与水体'})[kind]:kind==='climate'?'冷热与雨季':kind==='soil'?'根区背景':'水源证据'}`,regionName:region.name,lines,values,dataNote,period,sourceUrl,scopeNote,references,missing:values.length===0,coordinateMeaning};
+  const coordinateMeaning=focus.positionSource==='climate-region'?'地区气候教学位置':focus.positionSource==='soil-sample'?'表土模型取样位置，非植株或根旁实测':focus.positionSource==='soil-region'?'地区根区背景位置，非现场根旁实测':focus.positionSource==='water-sample'?'卫星开阔水面像元取样位置，非植株观测':focus.positionSource==='reference-water'?'独立参照水面像元，不证明给地区植物供水':'地区水源背景位置，未定位卫星像元';
+  const visibleReferences=scene.observation&&!['surface-water','reference-water'].includes(observation?.field)?[]:references.filter(reference=>reference.lon!==focus.lon||reference.lat!==focus.lat);
+  return {missingLabel:kind==='soil'?(region.soil?.status==='documented'?'表土数值缺项':region.soil?.status==='not-applicable'?'本例不适用':'数值待补'):'数值待补',kind,teachingContext:marine?'marine':'terrestrial',focus,title:`${plant?.name?plant.name+' · ':''}${marine?({climate:'水下光',soil:'海床与扎根',water:'潮汐与水体'})[kind]:kind==='climate'?'冷热与雨季':kind==='soil'?'根区背景':'水源证据'}`,regionName:region.name,lines,values,dataNote,period,sourceUrl,scopeNote,references:visibleReferences,missing:values.length===0,coordinateMeaning,observation,focusField:observation?.field||null,activeValues:observation?.values||[],lookAt:observation?.lookAt||'',why:observation?.why||''};
 }
