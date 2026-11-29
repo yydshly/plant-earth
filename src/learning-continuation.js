@@ -1,5 +1,6 @@
 import {FOUNDATION_STEPS} from './foundation-content.js';
 import {LEARNING_STOPS} from './learning-content.js';
+import {ENVIRONMENT_BRIDGE_NARRATION} from './foundation-links.js';
 
 // Decide only from the visible lesson and the source that actually finished.
 // A loaded audio file, a hidden view or an interaction answer is not intent to
@@ -7,6 +8,7 @@ import {LEARNING_STOPS} from './learning-content.js';
 export function planLearningContinuation(state={},playback={}){
   if(!state.enabled||playback.natural!==true||playback.allowContinue!==true||playback.autoContinue!==true)return null;
   const {stage,chapterId}= {stage:state.stage,chapterId:playback.chapterId};
+  if(stage==='bridge')return chapterId===ENVIRONMENT_BRIDGE_NARRATION.chapterId?{type:'environment',index:0}:null;
   if(stage==='foundation'){
     const stableIndex=FOUNDATION_STEPS.findIndex(step=>step.id===state.foundationStepId);
     const index=stableIndex>=0?stableIndex:state.foundationIndex,step=FOUNDATION_STEPS[index];

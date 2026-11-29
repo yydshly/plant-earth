@@ -18,7 +18,7 @@ def main():
   assert not name.endswith(('.raw.json','.subtitles.json','.pem','.key')),name
  dataText=(ROOT/'data.js').read_text(encoding='utf-8');assert 'data:audio/' not in dataText
  data=json.loads(dataText[len('window.ATLAS_DATA='):].rstrip(';\n'))
- packs=[(data['chapters'],data['audioManifest']),(data['globalEvidence']['narration']['chapters'],data['globalEvidence']['narration']['manifest']),*( (data[k]['chapters'],data[k]['manifest']) for k in ['classroomNarration','biodiversityNarration','regionalNarration'])]
+ packs=[(data['chapters'],data['audioManifest']),(data['globalEvidence']['narration']['chapters'],data['globalEvidence']['narration']['manifest']),*( (data[k]['chapters'],data[k]['manifest']) for k in ['classroomNarration','biodiversityNarration','regionalNarration','regionalWorkedExample'])]
  audio=[];cues=0;shared={}
  for chapters,manifest in packs:
   by={r['id']:r for r in manifest['chapters']};assert len(by)==len(manifest['chapters'])==len(chapters) and set(by)=={c['id'] for c in chapters}

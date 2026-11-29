@@ -6,6 +6,7 @@ export const GUIDED_STAGES=Object.freeze([
   Object.freeze({id:'foundation',title:'地球基础',goal:'从太阳与地球开始，理解赤道、昼夜、四季和水循环。',short:'认识整体环境'}),
   Object.freeze({id:'environments',title:'生态环境',goal:'走进雨林、草原等环境，观察水热与生长条件。',short:'比较不同环境'}),
   Object.freeze({id:'classes',title:'植物课程',goal:'联系所处环境，辨认植物的形态、类群与用途。',short:'观察具体植物'}),
+  Object.freeze({id:'regions',title:'地区课堂',goal:'跟着一个真实地区，读气候、土壤和水源怎样影响植物。',short:'把原因放回地区'}),
   Object.freeze({id:'map',title:'真实地图',goal:'回到国家与地区，核对分布记录和资料依据。',short:'核对真实地区'}),
   Object.freeze({id:'review',title:'综合回顾',goal:'通过作答与解释，检查哪些联系已经说得清。',short:'尝试自己解释'})
 ]);
@@ -19,8 +20,9 @@ const safeKey=key=>/^[A-Za-z][\w-]{0,39}$/.test(key)&&!['constructor','prototype
 // assessment answers, course records and audio preferences outside this model.
 const startLocations={
   foundation:normalizeFoundationLocation({foundationIndex:0},FOUNDATION_STEPS),
-  environments:{index:0,view:'environment',selectedPlantId:'',bridge:false},
+  environments:{index:0,view:'environment',selectedPlantId:'',bridge:true},
   classes:{courseScope:'agriculture',view:'home',pathId:null,classId:null,step:0,cropId:'rice'},
+  regions:{regionId:'punjab-india',cropId:'rice',step:0,example:true,view:'lesson',following:true},
   map:{cropId:'rice',mode:'production',metric:'production',selected:null,fullMap:false,tourIndex:-1,caseRegionId:null},
   review:{}
 };
@@ -57,7 +59,7 @@ export function createGuidedJourneyState(saved={}){
   function getState(){return {...snapshot(),active,hasResume:!!resume,stage:resume?.stage||'foundation',location:clone(resume?.location||{})};}
   function navigate(stage,location){
     if(!stageIds.has(stage))return null;
-    const rawLocation=location===undefined?clone(locations[stage]||{}):sanitizeGuidedLocation(location);
+    const rawLocation=location===undefined?clone(locations[stage]||startLocations[stage]):sanitizeGuidedLocation(location);
     const nextLocation=stage==='foundation'?normalizeFoundationLocation(rawLocation,FOUNDATION_STEPS):rawLocation;
     resume={stage,location:nextLocation};locations[stage]=clone(nextLocation);visited.add(stage);active=true;
     return clone(resume);
@@ -75,6 +77,10 @@ export function createGuidedJourneyState(saved={}){
       if(!resume)return delta>0?navigate('foundation',{foundationIndex:0}):null;
       const index=GUIDED_STAGES.findIndex(row=>row.id===resume.stage),next=index+delta;
       if(next<0||next>=GUIDED_STAGES.length)return null;
+      // Enter the ecology bridge when advancing out of foundation, even if an
+      // earlier session left an ecology lesson open. Keep that lesson cursor
+      // for the bridge's explicit resume choice; direct resume stays direct.
+      if(delta===1&&resume.stage==='foundation'&&GUIDED_STAGES[next].id==='environments')return navigate('environments',{...(locations.environments||startLocations.environments),bridge:true});
       return navigate(GUIDED_STAGES[next].id);
     },
     report(input){

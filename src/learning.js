@@ -3,6 +3,7 @@ import {planLearningContinuation} from './learning-continuation.js';
 import {isAutoContinueEnabled,setAutoContinueEnabled,subscribeAutoContinue} from './playback-preferences.js';
 import {renderMiniaturePreview} from './plant-miniatures.js';
 import {FOUNDATION_STEPS} from './foundation-content.js';
+import {foundationTopicLink,ENVIRONMENT_BRIDGE_NARRATION} from './foundation-links.js';
 import {FOUNDATION_PROGRESS_VERSION,normalizeFoundationLocation,restoreFoundationLocation} from './foundation-progress.js';
 import {renderFoundationView} from './foundation-view.js';
 import {renderApplicationView,getApplicationContext,getApplicationProgress,explainEnvironment} from './learning-application.js';
@@ -35,7 +36,7 @@ export function createLearningJourney(api){
   const answers={};
   for(const [id,value] of Object.entries(legacy.answers||{})){const s=LEARNING_STOPS.find(s=>s.id===id);if(s&&Number.isInteger(value)&&value>=0&&value<s.question.options.length)answers[id]=value;}
   const applicationState=saved.applicationState&&typeof saved.applicationState==='object'?saved.applicationState:{};
-  const foundationState={};let narrationWatch=null;
+  const foundationState={};let narrationWatch=null,foundationReturn=null;
   if(!resumeStage&&(visited.size||Object.keys(answers).length))resumeStage='environments';
   if(!resumeStage&&Number.isInteger(oldFoundation.index))resumeStage='foundation';
   const photos=new Map((data.plantPhotos?.photos||[]).map(p=>[p.cropId,p]));
@@ -48,7 +49,7 @@ export function createLearningJourney(api){
   host.innerHTML='<header class="learn-header"><div><p class="learn-eyebrow" id="learn-route-position">学习路线 · 五个阶段</p><h1>看懂地球与植物</h1></div><div class="learn-header-actions"><button id="learn-route-home">学习路线</button><button id="learn-close">自由探索</button></div><nav id="learn-stops" aria-label="学习阶段"></nav><details id="learn-step-menu" class="learn-step-menu" hidden><summary id="learn-step-summary">本段目录</summary><div id="learn-step-links"></div></details></header><aside class="learn-panel" aria-label="当前学习内容"><div class="learn-panel-heading"><div><p id="learn-position" class="learn-eyebrow"></p><h2 id="learn-title" tabindex="-1"></h2></div><button id="learn-collapse" aria-expanded="true" aria-controls="learn-content">收起看地球</button></div><div id="learn-content"><p id="learn-summary" class="learn-summary"></p><div class="learn-tabs" role="tablist" aria-label="本站学习内容"><button id="learn-tab-environment" data-learn-view="environment" role="tab" aria-selected="true" aria-controls="learn-view">看环境</button><button id="learn-tab-plants" data-learn-view="plants" role="tab" aria-selected="false" aria-controls="learn-view">认植物</button><button id="learn-tab-question" data-learn-view="question" role="tab" aria-selected="false" aria-controls="learn-view">想一想</button></div><div id="learn-view" role="tabpanel" aria-labelledby="learn-title"></div></div><footer class="learn-footer"><p id="learn-progress"></p><div><button id="learn-prev">上一步</button><button id="learn-next" class="learn-primary">下一步</button></div><button id="learn-skip" class="learn-skip" hidden>暂跳本站 →</button></footer></aside>';
   document.body.append(host);const $=id=>document.getElementById(id),current=()=>LEARNING_STOPS[index];
   const globeActions=el('nav',null,'learning-globe-actions');globeActions.id='learning-globe-actions';globeActions.hidden=true;globeActions.setAttribute('aria-label','球面课程快捷控制');host.querySelector('.learn-panel-heading').insertBefore(globeActions,$('learn-collapse'));
-  function renderGlobeActions(){globeActions.replaceChildren();globeActions.hidden=!['foundation','environments'].includes(stage);if(globeActions.hidden)return;const add=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=fn;globeActions.append(b);return b;};if(stage==='environments'){for(const [id,label] of [['environment','看环境'],['plants','认植物'],['question','想一想']]){const b=add(label,()=>{setView(id);setCollapsed(id!=='question');});b.setAttribute('aria-pressed',String(view===id));}}add(stage==='foundation'?'上一课':'上一站',()=>stage==='foundation'?back():goTo(Math.max(0,index-1)));add(stage==='foundation'?'下一课':'下一站',()=>stage==='foundation'?advance():index<LEARNING_STOPS.length-1?goTo(index+1):advance());}
+  function renderGlobeActions(){globeActions.replaceChildren();globeActions.hidden=!['foundation','environments'].includes(stage);if(globeActions.hidden)return;const add=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=fn;globeActions.append(b);return b;};if(stage==='foundation'&&foundationReturn){const origin=foundationReturn;add('返回生态课堂',()=>goTo(origin.index,{initialView:origin.view,plantId:origin.selectedPlantId})).id='learn-foundation-return-top';}if(stage==='environments'){for(const [id,label] of [['environment','看环境'],['plants','认植物'],['question','想一想']]){const b=add(label,()=>{setView(id);setCollapsed(id!=='question');});b.setAttribute('aria-pressed',String(view===id));}}add(stage==='foundation'?'上一课':'上一站',()=>stage==='foundation'?back():goTo(Math.max(0,index-1)));add(stage==='foundation'?'下一课':'下一站',()=>stage==='foundation'?advance():index<LEARNING_STOPS.length-1?goTo(index+1):advance());}
   const continuousControl=el('label',null,'learn-auto-control'),continuousCheck=el('input');continuousCheck.type='checkbox';continuousCheck.id='learn-auto-continue';continuousCheck.checked=isAutoContinueEnabled();continuousControl.append(continuousCheck,document.createTextNode('连续听讲（判断题稍后回顾）'));
   const continuousStatus=el('p',null,'learn-auto-status');continuousStatus.id='learn-auto-status';continuousStatus.setAttribute('role','status');continuousStatus.setAttribute('aria-live','polite');
   host.querySelector('.learn-footer').append(continuousControl,continuousStatus);
@@ -102,6 +103,7 @@ export function createLearningJourney(api){
     return {bridge:'六站开始前的连接',crops:'三大主粮应用比较',transfer:'新地区预测与解释',complete:'学习回顾'}[resumeStage]||'尚未开始';
   }
   function renderHome(){
+    foundationReturn=null;
     pause();shell('home','先选一条清楚的学习起点','路线首页','从太阳与地球的关系开始，再理解环境，最后解释具体植物和地区。');
     const box=$('learn-view'),resume=el('button',resumeStage?'继续上次：'+resumeDescription():'还没有上次进度','learn-route-resume');resume.id='learn-resume';resume.disabled=!resumeStage;resume.onclick=()=>resumeRoute();
     const beginning=el('button','从头开始 · 保留已有记录','learn-primary');beginning.id='learn-start-from-beginning';beginning.onclick=()=>goFoundation(0);box.append(resume,beginning);
@@ -111,7 +113,8 @@ export function createLearningJourney(api){
   }
   function resumeRoute(){const target=resumeStage||'foundation';if(target==='foundation')goFoundation(foundationIndex);else if(target==='environments')goTo(index,{initialView:view,plantId:selectedPlantId});else if(target==='bridge')renderBridge();else if(target==='complete')finish();else goApplication(target);}
   function jumpStage(target){if(target==='foundation')goFoundation(foundationIndex);else if(target==='environments')renderBridge();else if(target==='complete')finish();else goApplication(target);}
-  function renderFoundationBody(){const step=FOUNDATION_STEPS[foundationIndex],box=$('learn-view');box.replaceChildren();renderFoundationView(box,step,foundationState,{onChange:()=>{pause();renderFoundationBody();},onLocate:point=>{pause();api.onFoundationLocate?.(point,step);},onListen:()=>api.onListen?.({chapterId:'foundation-'+step.id,region:step.title,lon:step.lon,lat:step.lat,beatIndex:null})});}
+  function renderFoundationBody(){const step=FOUNDATION_STEPS[foundationIndex],box=$('learn-view');box.replaceChildren();if(foundationReturn){const origin=foundationReturn,b=el('button','返回生态课堂：'+LEARNING_STOPS[origin.index].title+' · '+VIEW_NAMES[origin.view],'foundation-shortcut');b.id='learn-foundation-return';b.onclick=()=>goTo(origin.index,{initialView:origin.view,plantId:origin.selectedPlantId});box.append(b);}renderFoundationView(box,step,foundationState,{onChange:()=>{pause();renderFoundationBody();},onLocate:point=>{pause();api.onFoundationLocate?.(point,step);},onListen:()=>api.onListen?.({chapterId:'foundation-'+step.id,region:step.title,lon:step.lon,lat:step.lat,beatIndex:null})});}
+  function reviewFoundation(id){const link=foundationTopicLink(id);if(!link)return false;foundationReturn={index,view,selectedPlantId};goFoundation(link.location.foundationIndex);return true;}
   function goFoundation(i){
     pause();foundationIndex=clamp(i,FOUNDATION_STEPS.length-1);const step=FOUNDATION_STEPS[foundationIndex];foundationViewed.add(step.id);
     shell('foundation',step.title,'基础 '+(foundationIndex+1)+' / '+FOUNDATION_STEPS.length+' · '+step.kicker.replace(/\s*·\s*\d+\s*\/\s*\d+$/,''),step.summary);renderFoundationBody();
@@ -130,12 +133,13 @@ export function createLearningJourney(api){
     }
   }
   function renderBridge(){
-    pause();shell('bridge','从地球环境，走进植物生活','阶段连接 · 整体环境 → 生态 → 植物','从太阳与地球运动，已经走到日照、季节、水循环和森林。接下来靠近真实地区，观察植物怎样获得光、水和支撑。');
-    const box=$('learn-view'),steps=el('div',null,'learn-bridge-steps');for(const [title,text] of [['已经看过的原因','地球运动带来昼夜与季节，阳光、水汽、降雨和长期水热条件共同帮助解释景观。'],['现在要观察的问题','同一片森林也有树冠、林下与树枝等小环境。巢蕨和蝴蝶兰会利用不同位置。'],['每站都走三步','先看环境，再认植物，最后自己判断。结束六站后，用水稻、小麦、玉米做一次应用。']]){const row=el('section');row.append(el('h3',title),el('p',text));steps.append(row);}box.append(steps);
+    foundationReturn=null;pause();shell('bridge','从地球环境，走进植物生活','阶段连接 · 环境观察方法导学','从日照、季节和水循环，转向真实地区：先问水热与季节，再观察叶、茎和根，分清原生、栽培与潜在适生。');
+    const box=$('learn-view'),steps=el('div',null,'learn-bridge-steps');for(const [title,text] of [['已经看过的原因','地球运动带来昼夜与季节，阳光、水汽、降雨和长期水热条件共同帮助解释景观。'],['现在要观察的问题','同一片森林也有树冠、林下与树枝等小环境。巢蕨和蝴蝶兰会利用不同位置。'],['每站都走三步','先看环境，再认植物，最后自己判断。地球上的标记是代表地区，不是完整范围或植物数量。'],['之后怎样推进','六站之后进入植物课程，再看真实地区的气候、土壤和水源示范，回到真实地图核对分布，最后综合回顾。']]){const row=el('section');row.append(el('h3',title),el('p',text));steps.append(row);}box.append(steps);
+    const listen=el('button','听环境观察方法导学','learn-stop-listen');listen.id='learn-bridge-listen';listen.onclick=()=>playVisibleNarration();box.append(listen);
     const start=el('button','从第1站：热带雨林开始','learn-primary');start.id='learn-env-start';start.onclick=()=>goTo(0);box.append(start);
     if(visited.size){const old=el('button','继续六站上次：'+current().title+' · '+VIEW_NAMES[view]);old.id='learn-env-resume';old.onclick=()=>goTo(index,{initialView:view,plantId:selectedPlantId});box.append(old);}
     const terms=el('details',null,'learn-sources');terms.append(el('summary','阅读分布前，分清这几个意思'));for(const term of LEARNING_INTRO.terms||[]){const p=el('p');p.append(el('strong',term.title+'：'),document.createTextNode(term.text));terms.append(p);}box.append(terms,el('p',LEARNING_INTRO.scope,'learn-route-note'));
-    $('learn-prev').textContent='回基础最后一步';$('learn-next').textContent='从第1站开始 →';$('learn-progress').textContent='先说明承接关系，再选择从第一站或上次位置继续。';remember();readingContext('route','从环境形成走向植物生活','每站依次看环境、认植物、想一想。可以从第1站开始，也可明确选择继续六站上次。',{lon:114,lat:2});api.onOverview?.();layout({focus:true});
+    $('learn-prev').textContent='回基础最后一步';$('learn-next').textContent='从第1站开始 →';$('learn-progress').textContent='导学讲完后，连续听讲会进入第1站；也可直接开始或恢复上次位置。';remember();readingContext('route','环境观察方法导学','先看水热与季节，再观察植物；区分原生、栽培与潜在适生。导学结束后接入热带雨林。',{lon:ENVIRONMENT_BRIDGE_NARRATION.lon,lat:ENVIRONMENT_BRIDGE_NARRATION.lat,playback:{...ENVIRONMENT_BRIDGE_NARRATION},playbackLabel:'听环境观察方法导学'});layout({focus:true});
   }
 
   function sourceLinks(box,s){
@@ -144,7 +148,7 @@ export function createLearningJourney(api){
     for(const row of s.sourceLinks||[]){const a=el('a',row.title);a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';details.append(a);}box.append(details);
   }
   function renderEnvironment(box,s){
-    if(s.id==='rainforest'){const b=el('button','想复习雨林怎样形成？回看基础第6步','foundation-shortcut');b.onclick=()=>goFoundation(5);box.append(b);}
+    if(s.id==='rainforest'){const link=foundationTopicLink('rainforest');if(link){const b=el('button','回看'+link.label+'：'+link.title,'foundation-shortcut');b.dataset.foundationStepId=link.location.foundationStepId;b.onclick=()=>reviewFoundation(link.location.foundationStepId);box.append(b);}}
     const listen=el('button','听本站环境讲解','learn-stop-listen');listen.onclick=()=>api.onListen?.({chapterId:'learn-'+s.id,lon:s.lon,lat:s.lat,region:s.title,beatIndex:null});box.append(listen);
     const steps=el('div',null,'learn-cause-steps');s.chain.forEach((row,i)=>{const b=el('button',(i+1)+' '+row.title);b.setAttribute('aria-pressed',String(i===chainIndex));b.onclick=()=>{pause();chainIndex=i;renderView();};steps.append(b);});
     const selected=s.chain[chainIndex]||s.chain[0],explanation=el('section',null,'learn-chain-current');explanation.append(el('h3',selected.title),el('p',selected.text));box.append(steps,explanation);
@@ -186,7 +190,7 @@ export function createLearningJourney(api){
   function focusEnvironmentView(){const s=current();if(view==='plants')api.onPlant?.(selectedPlantId||s.focusPlantId,s);else if(view==='question')readingContext('question',s.question.prompt,'先根据环境与植物线索作判断，可以暂跳。',{stop:s,lon:s.lon,lat:s.lat});else api.onFocus?.(s);}
   function setView(next){if(stage!=='environments'||!Object.hasOwn(VIEW_NAMES,next))return;pause();view=next;renderView();resetScroll();focusEnvironmentView();}
   function goTo(next,{initialView='environment',plantId=null,focus=true}={}){
-    pause();index=clamp(next,LEARNING_STOPS.length-1);view=Object.hasOwn(VIEW_NAMES,initialView)?initialView:'environment';chainIndex=0;const s=current();selectedPlantId=s.plants.some(p=>p.id===plantId)?plantId:s.focusPlantId;visited.add(s.id);
+    foundationReturn=null;pause();index=clamp(next,LEARNING_STOPS.length-1);view=Object.hasOwn(VIEW_NAMES,initialView)?initialView:'environment';chainIndex=0;const s=current();selectedPlantId=s.plants.some(p=>p.id===plantId)?plantId:s.focusPlantId;visited.add(s.id);
     shell('environments',s.title,'环境 '+(index+1)+' / 6 · '+VIEW_NAMES[view],s.summary);renderView();focusEnvironmentView();layout({focus});
   }
   function renderApplicationProgress(){const p=getApplicationProgress(applicationState);$('learn-progress').textContent=stage==='crops'?'已浏览主粮 '+p.cropViewed+' / 3 · 用同一组问题比较差异':'迁移练习：已尝试 '+p.transferAttempted+' / '+p.transferTotal+' · 已看参考对照 '+p.transferCompared+' / '+p.transferTotal+'；自己的解释另行保留';if(stage==='transfer'){$('learn-next').textContent=(applicationState.transferIndex||0)===0?'再试第二个地区 →':'回顾学习记录 →';$('learn-prev').textContent=(applicationState.transferIndex||0)===0?'回主粮比较':'回第一个地区';}}
@@ -239,14 +243,16 @@ export function createLearningJourney(api){
     if(!VALID_STAGES.has(target))return false;
     const point=location&&typeof location==='object'&&!Array.isArray(location)?location:{};
     if(!enabled)open();
+    foundationReturn=null;
     if(target==='foundation')goFoundation(normalizeFoundationLocation({...point,foundationIndex:point.foundationIndex??foundationIndex},FOUNDATION_STEPS).foundationIndex);
-    else if(target==='bridge'||target==='environments'&&point.bridge)renderBridge();
+    else if(target==='bridge'||target==='environments'&&point.bridge){if(point.index!==undefined)index=clamp(point.index,LEARNING_STOPS.length-1);if(Object.hasOwn(VIEW_NAMES,point.view))view=point.view;const plant=point.selectedPlantId??point.plantId??selectedPlantId;selectedPlantId=current().plants.some(p=>p.id===plant)?plant:current().focusPlantId;renderBridge();}
     else if(target==='environments')goTo(point.index??index,{initialView:point.view??view,plantId:point.selectedPlantId??point.plantId??selectedPlantId});
     else if(target==='complete')finish();else goApplication(target);
     return true;
   }
   function visibleNarrationInput(){
     if(!enabled)return null;
+    if(stage==='bridge')return {...ENVIRONMENT_BRIDGE_NARRATION};
     if(stage==='foundation'){const s=FOUNDATION_STEPS[foundationIndex];return {chapterId:'foundation-'+s.id,region:s.title,lon:s.lon,lat:s.lat,beatIndex:null};}
     if(stage!=='environments')return null;
     const s=current();
@@ -259,7 +265,7 @@ export function createLearningJourney(api){
   function playVisibleNarration({automatic=false}={}){
     const input=visibleNarrationInput();if(!input||typeof api.onListen!=='function')return false;
     const items=Array.isArray(input)?input:[input],available=items.every(item=>data.chapters.some(c=>c.id===item.chapterId));if(!available)return false;
-    if(automatic)updateContinuousStatus('正在自动接续：'+(stage==='foundation'?FOUNDATION_STEPS[foundationIndex].title:current().title+' · '+VIEW_NAMES[view])+'。判断题仍可稍后回看。');
+    if(automatic)updateContinuousStatus('正在自动接续：'+(stage==='foundation'?FOUNDATION_STEPS[foundationIndex].title:stage==='bridge'?'环境观察方法导学':current().title+' · '+VIEW_NAMES[view])+'。判断题仍可稍后回看。');
     api.onListen(input);return true;
   }
   function onNarrationFinished({chapterId,natural=false,allowContinue=false}={}){
@@ -270,7 +276,7 @@ export function createLearningJourney(api){
     else if(plan.type==='plants')setView('plants');
     else if(plan.type==='environment')goTo(plan.index);
     else if(plan.stage==='foundation'){
-      if(api.onStageNext?.('foundation',{autoplay:true,source:'narration'})!==true)goTo(0);
+      if(api.onStageNext?.('foundation',{autoplay:true,source:'narration'})!==true)renderBridge();
     }else{
       const handled=api.onStageNext?.('environments',{autoplay:true,source:'narration'})===true;
       if(!handled){goApplication('crops');updateContinuousStatus('生态讲解已结束。判断题保留到回顾，可继续主粮比较或植物课程。');}

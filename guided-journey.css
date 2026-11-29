@@ -48,7 +48,7 @@
 .guided-home-actions .guided-home-action{display:flex;flex-direction:column;text-align:left;gap:9px;padding:20px;min-height:124px;background:#203e47}
 .guided-home-action strong{font-size:21px;font-weight:650}.guided-home-action span{font-size:13px;line-height:1.7;color:#c4d4cd}
 .guided-home-actions .guided-home-action.is-primary,.guided-primary{background:#d8e5bc!important;border-color:#edf2de!important;color:#173039!important}.guided-home-action.is-primary span{color:#3d5653}
-.guided-home-route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0 0 20px}
+.guided-home-route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0 0 20px}
 .guided-home-route li{min-width:0}
 .guided-home-route button{display:flex;flex-direction:column;align-items:flex-start;gap:9px;height:100%;width:100%;text-align:left;padding:14px;background:#142f38;border-color:#46626a}
 .guided-home-route strong{font-size:15px}.guided-home-route button>span:last-child{font-size:12px;color:#bbd0c5;line-height:1.7}

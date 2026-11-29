@@ -116,6 +116,7 @@ export function createClassIntroPlayer({container,pack,labels={},onStep=()=>{},o
   };
   sync(false);
   return {element:container,setClass,pause,play,seekStep,isPlaying,cancelContinuation,
+    setContinuationLabel(text,onNote){autoLabel.querySelector('span').textContent=text;if(onNote)words.autoOnNote=onNote;},
     getState:()=>({classId:activeClass,chapterId:chapter?.id||null,available:available(),playing:isPlaying(),step:stepNow(),currentTime:audio.currentTime,duration:duration(),continuationIntent}),
     destroy:()=>{if(destroyed)return;pause();destroyed=true;for(const remove of listeners)remove();audio.removeAttribute('src');audio.load();container.replaceChildren();}
   };

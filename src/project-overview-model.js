@@ -2,7 +2,7 @@
 export function createProjectSummary(data={}){
   const plants=data.crops||[],ids=new Set(plants.map(p=>p.id)),regions=data.regionalEnvironment?.regions||[];
   const production=data.globalEvidence?.production?.plants||[],botanical=data.globalEvidence?.distribution?.plants||[];
-  const packs=[data.audioManifest,data.globalEvidence?.narration?.manifest,data.classroomNarration?.manifest,data.biodiversityNarration?.manifest,data.regionalNarration?.manifest];
+  const packs=[data.audioManifest,data.globalEvidence?.narration?.manifest,data.classroomNarration?.manifest,data.biodiversityNarration?.manifest,data.regionalNarration?.manifest,data.regionalWorkedExample?.manifest];
   const soil=status=>regions.filter(r=>r.soil?.status===status);
   return {
     entries:plants.length,agriculture:plants.filter(p=>p.collection==='agriculture').length,

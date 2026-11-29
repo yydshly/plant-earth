@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-11-29",
+  "chapterId": "region-worked-punjab-v1",
+  "classId": "regional-worked-punjab",
+  "regionId": "punjab-india",
+  "title": "跟着真实证据解释一次：印度旁遮普的稻麦轮换",
+  "implementation": "src/regional-worked-example.js",
+  "transcriptSha256": "aa7124fd4a984e399f4373c840af2b1e54133cc7a4fbe3f52b238fd3ae4284e5",
+  "characters": 575,
+  "beatCharacters": [209, 168, 198],
+  "audioPolicy": "只新增本章录音与data.js中的独立regionalWorkedExample字段；既有数据、录音及提供商字幕保持不变。新录音须与生成讲稿逐字相符，句内位置沿用提供商字幕加字符比例估计。",
+  "installedAudio": {
+    "file": "audio/region-worked-punjab-v1.mp3",
+    "sha256": "8b3ae26f4001c0ca9150bfe2d879473d73bb6c97339dd983730b8a58e8ff0275",
+    "bytes": 2003316,
+    "durationSeconds": 125.1,
+    "sampleRateHz": 32000,
+    "channels": 1,
+    "provider": "MiniMax",
+    "model": "speech-2.8-hd",
+    "voiceId": "Chinese (Mandarin)_Gentleman",
+    "speed": 0.95,
+    "providerCaptionCues": 10,
+    "dataField": "regionalWorkedExample",
+    "boundary": "仅在data.js新增独立示范pack，原89地区、90地区录音与其他已发布章不变；公开record不含trace或签名字幕地址。"
+  },
+  "purpose": "补充一条成人入门的完整示范：先读真实资料，再联系植物机制，最后明确仍未知的条件，并从地区环境回到印度国家统计。不是适生预测、田块调查或种植建议。",
+  "frozenEvidence": {
+    "sourceChapterId": "region-course-punjab-india-v2",
+    "sourceRegionAndChapterSha256": "b2fff6dec2c98700ba35b87badc48fa8c247da6189e2b2714a4acee895656ab9",
+    "existingRegionalPackageSha256": "2deec8be8a1f34115b75c639f6a59ed2c7d9a7716c641a635c5b86f7ac5e80ad",
+    "regionAndClimatePoint": {"lon": 75.8, "lat": 30.9},
+    "soilSamplingPoint": {"lon": 75.75, "lat": 30.85},
+    "waterSamplingPoint": {"lon": 75.8, "lat": 30.9},
+    "coordinateBoundary": "土壤为透明保留的邻近独立采样格；不能为了重合视觉效果移动到气候点。所有点均为环境资料位置，不是水稻个体或农田观测坐标。"
+  },
+  "spokenEvidence": [
+    {"field": "tMeanC", "months": [1, 6], "sourceValues": [12.45, 36.03], "spokenValues": [12.5, 36], "unit": "°C", "period": "2001–2025", "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&longitude=75.8&latitude=30.9&format=JSON", "boundary": "长期月份平均空气温度，不是实时气温、极端温度、霜冻日期或最适阈值。"},
+    {"field": "precipMmDay", "months": [7], "sourceValues": [5.39], "spokenValues": [5.4], "unit": "mm/天", "period": "2001–2025", "boundary": "七月平均日降水率；不是每天同样降雨，也不是月总雨量、灌溉量或根区水分。"},
+    {"field": "depthCm", "sourceValues": [0, 5], "unit": "cm", "boundary": "SoilGrids表层预测的垂直深度，不是全部根层深度。"},
+    {"field": "ph", "sourceValues": [7.8], "spokenValues": [7.8], "unit": "pH", "sourceUrl": "https://docs.isric.org/globaldata/soilgrids/", "boundary": "独立土壤格的模型均值，不是现场土样，不表示盐度、排水或所有根层条件。"},
+    {"fields": ["sandPct", "clayPct"], "sourceValues": [39.2, 22.9], "spokenValues": [39, 23], "unit": "%质量比", "boundary": "砂黏粒径组与质量比例描述质地；不能据此直接推算排水、储水量或灌溉量。"},
+    {"field": "surfaceWaterOccurrence", "sourceValues": [0], "spokenValues": [0], "unit": "%", "period": "1984–2024", "sourceUrl": "https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/occurrence_70E_40N_v1_5_2024.tif", "boundary": "约30米像元未检出开阔水面，不表示土壤、地下水或灌溉没有供水；255等无效值不转换为零。"}
+  ],
+  "interpretiveReferences": [
+    {"title": "USDA NRCS：National Agronomy Manual，土壤酸碱度", "url": "https://www.nrcs.usda.gov/sites/default/files/2022-10/National-Agronomy-Manual.pdf", "supports": "pH7为中性，较小偏酸、较大偏碱。此处是通用概念，不是新增当地测量；该阶段不显示本地点pH7.8为中性读数。"},
+    {"title": "USDA NRCS：Soil Survey Manual 2017，Chapter 3", "url": "https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf", "supports": "砂、粉、黏粒按粒径分组，土壤质地以质量比例描述；砂粒比黏粒粗。"},
+    {"title": "ICAR：旁遮普稻麦、土壤与地下水背景", "url": "https://icar.org.in/en/node/17283", "supports": "印度旁遮普地区农业与水文背景；不是本点种植调查或现场抽水量。"},
+    {"title": "FAO：旁遮普稻作可持续性", "url": "https://www.fao.org/india/news/detail/fao-highlights-dsr-for-sustainable-rice-cultivation-in-punjab/en", "supports": "旁遮普稻麦系统的供水与地下水压力。"},
+    {"title": "IRRI：Healthy soils, healthy rice", "url": "https://www.ricetoday.irri.org/healthy-soils-healthy-rice/", "supports": "稻田土壤、灌排与通气机制；不声称本田根区氧气和含水率实测。"},
+    {"title": "FAOSTAT QCL", "url": "https://www.fao.org/faostat/en/#data/QCL", "supports": "印度国家稻谷年度生产背景；不能确认本教学点是稻田，也不能代表全部土地适宜。"}
+  ],
+  "teachingContract": {
+    "chain": ["整体能量与季节背景", "真实地区气候", "表土与实际根区", "额外供水", "国家生产统计的尺度边界"],
+    "readout": ["fact", "inference", "unknown"],
+    "generalDefinitionPh": {"reference": 7, "isLocalMeasurement": false, "field": "location", "values": []},
+    "localSoilPh": {"sourceValue": 7.8, "field": "ph"},
+    "camera": "使用既有地球渲染与音频时钟；土壤与水面按原来源位置聚焦，字符更新不建立新计时器或动画循环。",
+    "captionGuard": "当前提供商字幕不包含上一锚词时清空旧数值，回到本幕概览；暂停与回退从当前时钟重建。",
+    "summary": "综合回顾固定保留本例的事实、解释与未知条件，不把最近打开记录当作理解能力认证。"
+  },
+  "validation": {"script": "scripts/check-regional-worked-example.mjs", "optionalRealAudioManifestArgument": "可传包含本章记录的公开manifest，另核对实际provider cue文字与课堂时钟。", "understanding": "功能与数据检查不等于理解验收，仍需成人用户反馈。"}
+}

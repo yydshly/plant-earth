@@ -21,7 +21,7 @@ assert.equal(boot.app,await readFile(new URL('../app.js',import.meta.url),'utf8'
 assert.deepStrictEqual(hydrateAtlas(structuredClone(initial),roundTrip(details)),data,'Deferred rows and polygons must restore the complete canonical edition');
 assert.throws(()=>hydrateAtlas(structuredClone(initial),{version:9}),/Invalid/);
 let clockChecks=0,recordings=0;
-const packs=d=>[[d.chapters,d.audioManifest],[d.globalEvidence.narration.chapters,d.globalEvidence.narration.manifest],...[d.classroomNarration,d.biodiversityNarration,d.regionalNarration].map(p=>[p.chapters,p.manifest])];
+const packs=d=>[[d.chapters,d.audioManifest],[d.globalEvidence.narration.chapters,d.globalEvidence.narration.manifest],...[d.classroomNarration,d.biodiversityNarration,d.regionalNarration,d.regionalWorkedExample].map(p=>[p.chapters,p.manifest])];
 for(const [packIndex,[chapters,manifest]]of packs(data).entries()){
  const [nextChapters,nextManifest]=packs(initial)[packIndex];
  for(const [index,chapter]of chapters.entries()){

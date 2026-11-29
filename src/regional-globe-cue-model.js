@@ -28,8 +28,8 @@ export function resolveRegionalGlobeCuePosition(scene,region,observation){
 /** Short readouts use published values, periods and units. The attached 3D
  * symbols explain the topic; they do not measure root depth, weather or water
  * volume. Values are never filled from neighbouring or unrelated datasets. */
-export function resolveRegionalGlobeCues({scene,region,plant,chapter}={}){
-  const observation=resolveRegionalObservation({scene,region,plant,chapter}),focus=resolveRegionalGlobeCuePosition(scene,region,observation);if(!focus)return null;
+export function resolveRegionalGlobeCues({scene,region,plant,chapter,observation:suppliedObservation}={}){
+  const observation=suppliedObservation||resolveRegionalObservation({scene,region,plant,chapter}),focus=resolveRegionalGlobeCuePosition(scene,region,observation);if(!focus)return null;
   const kind=focus.kind,values=[],lines=[],references=[];let sourceUrl=null,period='',dataNote='',scopeNote='';
   if(kind==='climate'){
     const climate=region.climate||{},months=list(climate.monthly).filter(m=>finite(m.tMeanC)&&finite(m.month));

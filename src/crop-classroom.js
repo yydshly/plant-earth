@@ -162,7 +162,7 @@ export function createCropClassroom({container,playerContainer,crops,narrationPa
     content.append(body);
     const nav=el('div',null,'classroom-lesson-nav'),previous=button('上一步',()=>selectStep(step-1));previous.disabled=step===0;nav.append(previous);
     if(step<STEPS.length-1)nav.append(button('下一步：'+STEPS[step+1],()=>selectStep(step+1),'classroom-primary'));
-    else nav.append(button('接着读真实地图',()=>{intro.pause();if(onContinue){const current=getCurrentCropId();state.start(c.id,c.representativeIds.includes(current)?current:c.representativeIds[0]);save();onContinue({classId:c.id,pathId:c.pathId,step});}else visit(c,c.representativeIds[0]);},'classroom-primary'));
+    else nav.append(button('接着核对地区与地图',()=>{intro.pause();if(onContinue){const current=getCurrentCropId();state.start(c.id,c.representativeIds.includes(current)?current:c.representativeIds[0]);save();onContinue({classId:c.id,pathId:c.pathId,step});}else visit(c,c.representativeIds[0]);},'classroom-primary'));
     if(step===3&&nextLectureId())nav.append(button('下一课并播放：'+classById(nextLectureId()).group,()=>continueLecture(),'classroom-next-lecture'));
     content.append(nav);
     const details=el('details',null,'classroom-class-details');details.append(el('summary','本类全部 '+count(c)+' 个条目与资料来源'));

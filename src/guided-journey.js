@@ -72,7 +72,7 @@ export function createGuidedJourney({container=document.body,onNavigate,onExplor
   }
   function homeContent(){
     const state=model.getState(),stage=stageFor(state.stage);
-    const panel=makePanel('植物地球 · 从整体环境到具体植物','先看懂地球环境，再认识植物','从太阳和地球开始，跟着演示认识赤道、昼夜与四季，再把日照接到气候、水循环和生态环境，逐层观察植物，最后回到真实地区核对依据。');
+    const panel=makePanel('植物地球 · 从整体环境到具体植物','先看懂地球环境，再认识植物','从太阳和地球开始，跟着演示认识赤道、昼夜与四季，再把日照接到气候、水循环和生态环境。认识植物后，用一个真实地区逐步读懂气候、土壤与供水，再到全球地图核对记录。');
     const scope=createProjectSummary(globalThis.ATLAS_DATA),project=element('div',null,'guided-project-summary'),projectLink=element('a','项目总览与后续计划 →');projectLink.href='about.html';project.append(element('span',`${scope.entries}个代表条目 · ${scope.regions}个地区 · 公开试用版`),projectLink);panel.append(project);
     const startButton=button('',()=>{start();onStartVoice?.();},'guided-environment-start guided-primary');
     startButton.append(
@@ -92,14 +92,14 @@ export function createGuidedJourney({container=document.body,onNavigate,onExplor
     const exploreButton=button('',()=>explore(),'guided-home-action');exploreButton.append(element('strong','自由查找'),element('span','直接浏览植物与地区，学习位置会保留。'));
     actions.append(resumeButton,exploreButton);panel.append(actions);
     if(onOpenDirectory){const entry=button('',()=>onOpenDirectory(),'guided-directory-entry');entry.append(element('strong','按模块查阅全部课程'),element('span','7 个模块 · 直接选课程、植物或地区，打开课程可静音进入。'));panel.append(entry);}
-    if(onRegionalExplore){const entry=button('',()=>{pauseForExplore();onRegionalExplore();},'guided-region-entry');entry.append(element('strong',`全球地区课 · ${regionalCount} 个地区`),element('span','按大洲、环境或植物查找，听气候、土壤、水源怎样影响分布。'));panel.append(entry);}
+    if(onRegionalExplore){const entry=button('',()=>navigate('regions'),'guided-region-entry');entry.append(element('strong','地区课堂 · 从一个真实案例开始'),element('span',`先跟着旁遮普水稻读气候、土壤和供水，再比较 ${regionalCount} 个地区；也可从课程目录直接选地区。`));panel.append(entry);}
     if(homeOptions.preserveView)panel.append(button('返回刚才的页面，先自己看看',()=>pauseForExplore(),'guided-return-current'));
     const questions=element('details',null,'guided-question-shortcuts');
     questions.append(element('summary','带着具体问题查阅植物'));
     const questionPaths=element('div',null,'guided-question-paths');questionPaths.setAttribute('aria-label','按问题开始观看');
     for(const item of [
-      {title:'同样是主食，稻、麦、玉米为何不同？',note:'籽粒与生长季 → 水稻真实地图 → 回顾差异。',location:{courseScope:'agriculture',view:'lesson',classId:'grains',pathId:'staples',cropId:'rice',step:0,questionPath:'grains'}},
-      {title:'银杏到处可见，地图为何还分原生与引入？',note:'种子与环境 → 银杏原生与引入地图 → 回顾记录含义。',location:{courseScope:'biodiversity',view:'lesson',cropId:'ginkgo',pathId:'seed-lineages',step:0,questionPath:'ginkgo'}}
+      {title:'同样是主食，稻、麦、玉米为何不同？',note:'籽粒与生长季 → 旁遮普地区示范 → 水稻真实地图 → 回顾差异。',location:{courseScope:'agriculture',view:'lesson',classId:'grains',pathId:'staples',cropId:'rice',step:0,questionPath:'grains'}},
+      {title:'银杏到处可见，地图为何还分原生与引入？',note:'种子与环境 → 地区证据 → 银杏原生与引入地图 → 回顾记录含义。',location:{courseScope:'biodiversity',view:'lesson',cropId:'ginkgo',pathId:'seed-lineages',step:0,questionPath:'ginkgo'}}
     ]){const b=button('',()=>{navigate('classes',item.location);onStartVoice?.();},'guided-question-path');b.append(element('small','选一个问题，进入并播放'),element('strong',item.title),element('span',item.note));questionPaths.append(b);}
     questions.append(questionPaths);panel.append(questions);
     const coverage=element('details',null,'guided-coverage');coverage.append(element('summary','现在支持什么？信息覆盖到哪里？'));
@@ -112,7 +112,7 @@ export function createGuidedJourney({container=document.body,onNavigate,onExplor
   function renderReview(){
     overlay.replaceChildren();overlay.className='guided-journey-overlay guided-review-overlay';
     overlay.setAttribute('aria-label','综合回顾');overlay.hidden=false;
-    const panel=makePanel('阶段 5 / 5 · 综合回顾','这次能解释什么？','先回到最近打开的主题，联系地区、植物与环境证据；再用自己的话整理解释。浏览和作答记录保留在后面。');panel.classList.add('guided-review-panel');
+    const panel=makePanel(`阶段 ${GUIDED_STAGES.length} / ${GUIDED_STAGES.length} · 综合回顾`,'这次能解释什么？','先沿完整示范把整体环境、植物与地区证据连起来，再回到最近打开的主题，用自己的话整理解释。浏览和作答记录保留在后面。');panel.classList.add('guided-review-panel');
     const expand=button('扩大回顾阅读',()=>{const large=panel.classList.toggle('review-reading-expanded');expand.textContent=large?'收小，继续看球':'扩大回顾阅读';expand.setAttribute('aria-expanded',String(large));onLayout?.();},'guided-review-expand');expand.setAttribute('aria-expanded','false');panel.prepend(expand);
     const content=element('div',null,'guided-review-content'),review=getReview?.();
     if(review&&typeof review.nodeType==='number')content.append(review);

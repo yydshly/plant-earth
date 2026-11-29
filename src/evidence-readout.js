@@ -9,13 +9,20 @@ const svg=(tag,attributes)=>{const node=document.createElementNS(NS,tag);for(con
 export function createEvidenceReadout(container,{id,onLayout}={}){
   const root=el('section',null,'evidence-readout');root.id=id;root.hidden=true;root.setAttribute('aria-label','当前语音的数据看点');
   const heading=el('div',null,'evidence-readout-heading'),title=el('strong'),reading=el('span',null,'evidence-readout-value');heading.append(title,reading);
+  const method=el('div',null,'worked-example-method'),methodSteps=['读事实','作解释','留未知'].map(text=>el('span',text));method.append(el('strong','完整示范'),...methodSteps);method.hidden=true;
+  const reasoning=el('details',null,'worked-example-reasoning'),reasoningBody=el('div');reasoning.append(el('summary','查看本幕的完整推理'),reasoningBody);reasoning.hidden=true;
   const why=el('p',null,'evidence-readout-why'),metadata=el('div',null,'evidence-readout-meta'),period=el('small'),source=el('a','核对来源 ↗');source.target='_blank';source.rel='noopener noreferrer';metadata.append(period,source);
-  const chart=el('figure',null,'evidence-mini-chart');chart.hidden=true;root.append(heading,why,chart,metadata);container.prepend(root);let last='';
+  const chart=el('figure',null,'evidence-mini-chart');chart.hidden=true;root.append(method,heading,why,chart,metadata,reasoning);container.prepend(root);let last='';
   function update(observation,{region=null,active=true}={}){
     const visible=!!observation&&active;if(!visible){if(!root.hidden){root.hidden=true;last='';onLayout?.();}return;}
     const signature=JSON.stringify([observation.key,observation.readout,observation.why,observation.period,observation.dataNote,region?.id,observation.months]);if(signature===last)return;last=signature;
     root.hidden=false;root.dataset.field=observation.field||observation.topic||'';root.dataset.focusKey=observation.key||'';
+    const worked=!!observation.fact&&!!observation.inference&&!!observation.unknown,phase=['unknown','national-scale'].includes(observation.phase)?2:['season','root-mechanism','irrigation','inference'].includes(observation.phase)?1:0;
+    method.hidden=reasoning.hidden=!worked;root.dataset.reasoningStep=worked?String(phase):'';
+    methodSteps.forEach((step,index)=>{step.classList.toggle('is-current',index===phase);if(index===phase)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');});
+    if(worked){reasoningBody.replaceChildren();for(const [label,text]of [['事实',observation.fact],['解释',observation.inference],['还需核实',observation.unknown]]){const row=el('p');row.append(el('strong',label+'：'),document.createTextNode(text));reasoningBody.append(row);}}
     title.textContent=observation.title||'当前证据';reading.textContent=Array.isArray(observation.readout)?observation.readout.join(' · '):observation.readout||'';
+    if(worked&&phase===2)reading.textContent=observation.unknown;
     why.textContent=observation.why||observation.lookAt||observation.evidenceText||'';
     const note=observation.dataNote||'',date=observation.period||'';
     period.textContent=[note,date&&!note.includes(date)?date:''].filter(Boolean).join(' · ');

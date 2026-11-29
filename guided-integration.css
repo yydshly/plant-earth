@@ -1,5 +1,5 @@
 body.is-guided-journey #global-evidence,body.is-guided-journey #learning-journey,body.is-guided-journey #immersive-ui{top:var(--journey-top-offset)}
-body.is-guided-journey #learn-stops,body.is-guided-journey .course-home-button,body.is-guided-journey .learn-header-actions .global-open,body.is-guided-journey #learn-route-home,body.is-guided-journey.is-learning .imm-header{display:none!important}
+body.is-guided-journey #learn-stops,body.is-guided-journey #learn-route-position,body.is-guided-journey .course-home-button,body.is-guided-journey .learn-header-actions .global-open,body.is-guided-journey #learn-route-home,body.is-guided-journey.is-learning .imm-header{display:none!important}
 body.is-guided-journey.is-learning .learn-header{top:18px!important}
 body.is-guided-journey.is-learning .learn-panel{top:120px}
 body.is-guided-journey .global-catalog{max-height:calc(100dvh - var(--journey-top-offset) - var(--global-header-bottom,126px) - 205px)}
