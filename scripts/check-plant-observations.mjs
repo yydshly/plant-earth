@@ -5,6 +5,8 @@ import {getNarrationScenes} from '../src/narration-scenes.js';
 import {captionAtTime,characterAtTime,sceneAtCharacter,sceneSeekTime,timeAtCharacter} from '../src/narration-clock.js';
 import {getPlantObservationCues,resolvePlantObservation,PLANT_OBSERVATION_ORGANS} from '../src/plant-observation-model.js';
 import {CROP_CLASSES} from '../src/crop-class-content.js';
+import {createCropMiniature,disposeMiniature,getPlantOrganTargets,getPlantOrganCoverage} from '../src/plant-miniatures.js';
+import {createPlantOrganHighlight} from '../src/plant-organ-highlight.js';
 
 const root=new URL('../',import.meta.url);
 const data=JSON.parse((await readFile(new URL('data.js',root),'utf8')).replace(/^window\.ATLAS_DATA=/,'').replace(/;\s*$/,''));
@@ -100,4 +102,33 @@ assert.equal(createHash('sha256').update(JSON.stringify(audioRows)).digest('hex'
 assert.equal(new Set(audioRows.map(row=>row.record.file)).size,449);
 const provenance=JSON.parse(await readFile(new URL('sources/plant-observation-provenance.json',root),'utf8')).scope;
 for(const [documented,measured]of [['plantChapterCount','chapters'],['mainNarrationSceneCount','scenes'],['namedOrganSceneCount','organTargets'],['environmentCueSceneCount','environmentCues'],['agricultureClassChapterCount','classChapters'],['biodiversityClassChapterCount','biodiversityChapters'],['classroomLiteralCueCount','classroomCues'],['mainClockChecks','clockChecks']])assert.equal(provenance[documented],counts[measured],'Published scope must agree with actual recorded-text coverage: '+documented);
-console.log(JSON.stringify({plantObservationsPassed:true,...counts,literalClaimsOnly:true,reviewedCoordinatesPreserved:true,recordingsUnchanged:449,pauseSeekDeterministic:true,organs:[...organs].sort()}));
+const undergroundChecks=[];
+for(const [plantId,seconds,organKey]of [['bamboo',17.5,'rhizome'],['lotus',17.5,'rhizome'],['tulip',21.5,'bulb']]){
+  const chapter=data.biodiversityNarration.chapters.find(chapter=>chapter.cropId===plantId);
+  const recording=data.biodiversityNarration.manifest.chapters.find(recording=>recording.id===chapter.id);
+  const observation=resolvePlantObservation({plantId,text:chapter.text,characterOffset:characterAtTime(chapter,recording,seconds)});
+  assert.equal(observation.organKey,organKey,plantId+' must follow the existing spoken underground-organ cue');
+  const model=createCropMiniature(plantId,{teachingRoots:true}),targets=getPlantOrganTargets(model,organKey),roots=getPlantOrganTargets(model,'root');
+  assert(getPlantOrganCoverage(model).includes(organKey)&&targets.length>0,plantId+' must draw the named organ rather than retain only a missing-organ message');
+  assert(roots.length>0&&roots.every(root=>!targets.includes(root)),plantId+' roots and storage/underground stems must remain distinct targets');
+  assert(!model.userData.teachingRoots,plantId+' uses its authored node/basal roots, not an unrelated root supplement');
+  assert(model.userData.morphologyNote.includes('剖')&&model.userData.morphologyNote.includes('不按真实深度与比例'),plantId+' must disclose the enlarged cutaway');
+  if(organKey==='rhizome')assert(targets.every(target=>target.userData.plantOrganAliases.includes('stem')&&!target.userData.plantOrganAliases.includes('root')),plantId+' rhizomes are underground stems');
+  if(plantId==='tulip'){
+    const basal=model.getObjectByName('tulip-basal-plate');
+    assert(targets.includes(basal)&&getPlantOrganTargets(model,'stem').includes(basal),'A tulip bulb must include the short-stem basal plate');
+    assert(targets.some(target=>target.userData.plantOrganDetail?.includes('肉质鳞叶')),'A tulip bulb must show its fleshy scales');
+  }
+  const focus=createPlantOrganHighlight(model);focus.setObservation(observation);const initial=focus.getState();
+  assert(initial.targeted&&initial.targetCount===targets.length&&initial.bounds,plantId+' spoken cue must yield a visible highlight and focus bounds');
+  focus.setPlayback({currentTime:seconds,playing:true});
+  focus.setObservation({key:plantId+':other-organ',kind:'organ',organKey:'leaf'});
+  focus.setObservation(observation);
+  assert.deepEqual(focus.getState(),initial,plantId+' backward seek must restore exactly the same underground target and bounds');
+  const rootCenter=roots.reduce((sum,root)=>sum+root.position.y,0)/roots.length;
+  const organCenter=targets.reduce((sum,target)=>sum+target.position.y,0)/targets.length;
+  assert(rootCenter<organCenter,plantId+' true roots should descend from the depicted rhizome or basal plate');
+  undergroundChecks.push({plantId,seconds,organKey,targetCount:targets.length,roots:roots.length});
+  focus.destroy();disposeMiniature(model);
+}
+console.log(JSON.stringify({plantObservationsPassed:true,...counts,literalClaimsOnly:true,reviewedCoordinatesPreserved:true,recordingsUnchanged:449,pauseSeekDeterministic:true,undergroundChecks,organs:[...organs].sort()}));

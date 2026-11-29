@@ -546,6 +546,7 @@
     "sources/river-source.json",
     "sources/solar-foundation-package.json",
     "sources/solar-image-provenance.json",
+    "sources/underground-organ-demonstration.json",
     "startup.js",
     "styles.css"
   ],

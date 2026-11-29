@@ -90,6 +90,7 @@ assert.equal(api.onRegionalNarrationEnded({regionId:'zhejiang',example:false,nat
 assert.equal(globalState.cropId,'ginkgo');assert.equal(globalState.mode,'botanical');
 api.onCourseNext();
 assert.equal(api.getState().stage,'review');
+assert.equal(globalState.mode,'production','The fixed rice review must not inherit the previous botanical layer');
 assert.deepEqual(reviewReference,{cropId:'rice',regionId:'punjab-india'},'The fixed Punjab review must anchor its actual rice case rather than the previous plant or default China location');
 const summary=document.body.querySelector('.course-review-takeaways');assert(summary,'Review must include the permanent causal example');
 assert.equal(summary.dataset.workedExample,'regional-worked-punjab');

@@ -7,6 +7,7 @@ import {mountClassQuiz} from './crop-class-quiz.js';
 import {classCheckFor,getClassCheckProgress} from './crop-class-checks.js';
 import {readClassCheckAnswers,saveClassCheckAnswer} from './class-check-store.js';
 import {plantCourseObservation} from './plant-course-clock.js';
+import {classRepresentativeCameraCue} from './class-camera-plan.js';
 
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const STEPS=['认识用途','辨认器官','比较代表','想一想'];
@@ -180,7 +181,9 @@ export function createCropClassroom({container,playerContainer,crops,narrationPa
       '先做一个判断，再结合反馈核对；可以改选。'+(question?question.prompt+' '+question.nextHint:'')
     ][step];
     const observation=step<3&&lastObservation?.chapterId===narrationPack?.chapters?.find(ch=>ch.classId===c.id)?.id&&lastObservation.step===step?lastObservation:null;
-    onScene?.({classId:c.id,step,title:c.group+' · '+STEPS[step],text,representativeIds:[...c.representativeIds],...(step<3&&spokenPlantId?{spokenPlantId}:{}),...(observation?{observation}:{})});
+    const chapter=narrationPack?.chapters?.find(ch=>ch.classId===c.id),recording=narrationRecords.get(chapter?.id);
+    const cameraCue=classRepresentativeCameraCue({chapter,recording,step,currentTime:observation?.currentTime,representativeIds:c.representativeIds,plants:byId});
+    onScene?.({classId:c.id,step,title:c.group+' · '+STEPS[step],text,representativeIds:[...c.representativeIds],...(step<3&&spokenPlantId?{spokenPlantId}:{}),...(observation?{observation}:{}),...(cameraCue?{cameraCue}:{})});
   }
   function render(){
     if(destroyed||rendering)return;rendering=true;

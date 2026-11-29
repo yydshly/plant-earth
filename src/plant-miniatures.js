@@ -12,6 +12,9 @@ M.bluefruit=new THREE.MeshStandardMaterial({color:'#6478ae',roughness:.92,flatSh
 function shape(points){const s=new THREE.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return new THREE.ShapeGeometry(s);}
 function bladeGeometry(widthFn,tall=1,bend=.12){const pos=[],idx=[];for(let i=0;i<=12;i++){const t=i/12,w=widthFn(t),z=bend*Math.sin(t*Math.PI);pos.push(-w,t*tall,z,0,t*tall,z+.025,w,t*tall,z);}for(let i=0;i<12;i++)for(let j=0;j<2;j++){const k=i*3+j;idx.push(k,k+3,k+1,k+1,k+3,k+4);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 G.leaf=bladeGeometry(t=>.5*Math.sin(Math.PI*t));
+// Rear half of a bulb scale. The missing front makes the nested fleshy leaves
+// and the basal plate visible together in the small teaching cutaway.
+G.bulbScale=new THREE.SphereGeometry(1,14,9,Math.PI,Math.PI);
 G.strap=bladeGeometry(t=>.5*(1-.3*t),1,.18);
 G.succulent=bladeGeometry(t=>.4*Math.sin(Math.PI*t)*Math.pow(1-t,.4),1,.21);
 G.triangle=shape([[0,0],[-.48,.72],[0,1],[.48,.72]]);
@@ -47,11 +50,86 @@ function pineapple(){const r=new THREE.Group();rosette(r,0,9,.7,.13,'leaf',G.str
 function climber(id){const r=new THREE.Group();line(r,[-.03,0,-.03],[-.03,.95,-.03],.04,'bark');opolyline('stem',r,[[.03,0,.03],[.08,.23,.02],[-.07,.45,.035],[.07,.7,.015],[0,.95,0]],.012);for(let i=0;i<4;i++){const side=i%2?-1:1,x=side*.05,y=.17+i*.2;leaf(r,[x,y,.02],.24,id==='vanilla'?.13:.23,side*.9,i*.6,'leaf',id==='blackpepper'?G.heart:G.leaf);if(id==='blackpepper'){line(r,[x,y,0],[side*.15,y-.15,.06],.005);for(let j=0;j<5;j++)oell('fruit',r,[side*.15,y-.04-j*.033,.06],[.021,.021,.021],j<2?'red':'leaf');}}if(id==='vanilla'){flower(r,[.12,.78,.05],.09,'cream');for(let i=0;i<3;i++)opolyline('fruit',r,[[-.1-i*.025,.64,.04],[-.12-i*.03,.45,.06],[-.1-i*.035,.26,.07]],.012,'dark');}return r;}
 function ginger(){const r=new THREE.Group();for(let i=0;i<4;i++){const x=(i-1.5)*.11;oell('rhizome',r,[x,.09,(i%2)*.05],[.1,.055,.055],'root',i%2?.3:-.2);if(i<3){line(r,[x,.13,0],[x,.83-(i%2)*.1,0],.018);for(let j=0;j<3;j++)leaf(r,[x,.3+j*.15,0],.26,.075,j%2?1:-1,i*.8,'leaf');}}roots(r,[0,.05,0],4);return r;}
 function deciduous(id){const r=new THREE.Group();const birch=id==='silverbirch',baobab=id==='baobab',mangrove=id==='redmangrove',h=baobab?.72:.85;oline('stem',r,[0,mangrove?.25:0,0],[0,h,0],baobab?.14:birch?.027:.04,birch?'white':'bark');if(baobab)oell('stem',r,[0,.27,0],[.17,.3,.14],'bark');if(birch)for(let i=0;i<4;i++)line(r,[-.025,.12+i*.14,.02],[.025,.13+i*.14,.02],.006,'brown');if(mangrove)for(let i=0;i<5;i++){const a=i*TAU/5;polyline(r,[[0,.42,0],[Math.sin(a)*.15,.23,Math.cos(a)*.15],[Math.sin(a)*.24,0,Math.cos(a)*.24]],.018,'bark','root');}for(let i=0;i<6;i++){const a=i*2.4,x=Math.sin(a)*(.17+(i%2)*.06),z=Math.cos(a)*.1,y=.56+(i%3)*.12;line(r,[0,y-.2,0],[x,y,z],.018,'bark');if(baobab){for(let j=0;j<5;j++)leaf(r,[x,y,z],.16,.065,(j-2)*.55,a,'leaf');}else if(id==='eucalyptus'){leaf(r,[x,y,z],.33,.065,(i%2?1:-1)*1.8,a,'blueleaf');leaf(r,[x,y,z],.28,.07,(i%2?-1:1)*.5,a,'blueleaf');}else{const geo=id==='englishoak'?G.oak:id==='sugarmaple'?G.maple:birch?G.triangle:G.leaf;leaf(r,[x,y,z],.25,birch?.17:.26,(i%2?1:-1)*.55,a,i%2?'light':'leaf',geo);leaf(r,[x,y-.03,z],.21,.19,(i%2?-1:1)*.8,a+1,'leaf',geo);}}if(id==='englishoak'){oell('fruit',r,[.18,.49,.1],[.035,.05,.034],'root');oell('fruit',r,[.18,.52,.1],[.041,.024,.038],'brown');}if(id==='sugarmaple'){for(const s of[-1,1])tagPlantOrgan(leaf(r,[.12,.48,.1],.12,.07,s*.7,0,'cream'),'fruit');}if(mangrove)oline('propagule',r,[.15,.59,.1],[.18,.29,.1],.016,'light');if(baobab)oell('fruit',r,[-.18,.48,.06],[.043,.09,.04],'root');if(id==='eucalyptus')for(let i=0;i<3;i++)oell('fruit',r,[.11+i*.025,.49,.07],[.025,.025,.02],'brown');return r;}
-function bamboo(){const r=new THREE.Group();for(let k=0;k<3;k++){const x=(k-1)*.13,h=.72+k*.11;oline('stem',r,[x,0,0],[x,h,0],.031,'leaf');for(let i=1;i<5;i++){const y=i*h/5;omesh('stem',r,G.stem,'cream',[x,y,0],[.034,.018,.034]);if(i%2){line(r,[x,y,0],[x+(k%2?-.15:.15),y+.13,0],.007);for(let j=0;j<3;j++)leaf(r,[x+(k%2?-.1:.1),y+.08,0],.22,.05,(j-1)*.7,k*.8,'leaf');}}}return r;}
+function bamboo(){
+  const r=new THREE.Group();
+  for(let k=0;k<3;k++){
+    const x=(k-1)*.13,h=.72+k*.11;oline('stem',r,[x,0,0],[x,h,0],.031,'leaf');
+    for(let i=1;i<5;i++){
+      const y=i*h/5;omesh('stem',r,G.stem,'cream',[x,y,0],[.034,.018,.034]);
+      if(i%2){line(r,[x,y,0],[x+(k%2?-.15:.15),y+.13,0],.007);for(let j=0;j<3;j++)leaf(r,[x+(k%2?-.1:.1),y+.08,0],.22,.05,(j-1)*.7,k*.8,'leaf');}
+    }
+  }
+  const underground=new THREE.Group();underground.name='bamboo-rhizome-cutaway';r.add(underground);
+  const nodes=[-.30,-.13,0,.13,.30];
+  for(let i=1;i<nodes.length;i++)tagPlantOrgan(line(underground,[nodes[i-1],-.105,.08],[nodes[i],-.105,.08],.031,'root'),'rhizome','竹鞭的节间（地下茎）');
+  for(const [index,x]of nodes.entries()){
+    const node=tagPlantOrgan(line(underground,[x-.009,-.105,.08],[x+.009,-.105,.08],.039,'cream'),'rhizome','竹鞭的节');node.name='bamboo-rhizome-node-'+index;
+    roots(underground,[x,-.128,.08],3);
+    if(index>0&&index<4)tagPlantOrgan(line(underground,[x,-.105,.08],[x,0,0],.022,'root'),'rhizome','竹鞭连到竹秆基部');
+  }
+  // A new shoot rises from a rhizome node, while fine roots descend from it.
+  oline('stem',underground,[.30,-.105,.08],[.32,.13,.08],.023,'stem');
+  tagPlantOrgan(mesh(underground,G.cone,'bark',[.32,.15,.08],[.052,.24,.052]),'stem','新笋的茎，外有笋箨包被');
+  for(let i=0;i<3;i++){const sheath=omesh('leaf',underground,G.triangle,i%2?'bark':'cream',[.32,.04+i*.05,.125],[.06,.095,.035]);sheath.rotation.z=i%2?.2:-.2;}
+  line(r,[-.40,-.012,-.08],[-.05,-.012,-.08],.004,'soil');line(r,[.05,-.012,-.08],[.42,-.012,-.08],.004,'soil');
+  r.userData.morphologyNote='竹鞭是有节的地下茎，节上连新笋并生细根。地下部位放大、剖开展示，不按真实深度与比例。';
+  return r;
+}
 function cactus(id){const r=new THREE.Group();if(id==='saguaro'){oline('stem',r,[0,.08,0],[0,.85,0],.075,'leaf');oell('stem',r,[0,.85,0],[.075,.075,.075],'leaf');for(const [s,h] of[[-1,.6],[1,.73]]){opolyline('stem',r,[[0,.3,0],[s*.2,.34,0],[s*.2,h,0]],.055,'leaf');oell('stem',r,[s*.2,h,0],[.055,.055,.055],'leaf');}for(let k=0;k<3;k++){const x=(k-1)*.045;line(r,[x,.1,.068],[x,.85,.068],.005,'light');}for(let i=0;i<6;i++)for(const s of[-1,1])line(r,[s*.07,.16+i*.11,.015],[s*.105,.18+i*.11,.02],.003,'cream','spine');}else{for(const [x,y,a] of[[0,.2,0],[-.16,.48,.5],[.15,.57,-.35],[-.2,.75,.3]]){oell('stem',r,[x,y,0],[.12,.19,.04],'leaf',a);for(let j=0;j<3;j++)ell(r,[x+(j-1)*.04,y+(j%2)*.05,.04],[.006,.008,.006],'cream');}oell('fruit',r,[.18,.78,0],[.043,.06,.035],'red');flower(r,[-.24,.92,.01],.045,'yellow');}return r;}
 function succulent(id){const r=new THREE.Group();if(id==='welwitschia'){oell('stem',r,[0,.16,0],[.2,.12,.18],'bark');for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*.09,.21,0);g.rotation.z=s*-1.15;r.add(g);const main=leaf(g,[0,0,0],.65,.37,0,0,'blueleaf',G.strap);for(let j=0;j<2;j++){const o=leaf(g,[(j-.5)*.055,.42,.1],.34,.17,(j-.5)*.13,0,'blueleaf',G.strap);}}for(let i=0;i<3;i++){line(r,[(i-1)*.09,.19,.07],[(i-1)*.13,.47,.07],.011,'bark');oell('cone',r,[(i-1)*.13,.5,.07],[.038,.068,.035],'rose');}}else{rosette(r,.02,11,.67,id==='agave'?.22:.19,id==='agave'?'blueleaf':'leaf',G.succulent);if(id==='aloe'){line(r,[.04,.1,0],[.06,.95,0],.012);for(let i=0;i<7;i++){const y=.67+i*.045,side=i%2?-1:1;oell('flower',r,[.06+side*.045,y,0],[.017,.04,.017],'orange',side*.4);}}else{for(let i=0;i<4;i++)leaf(r,[0,.07,0],.72,.19,(i-1.5)*.13,i*1.5,'blueleaf',G.succulent);}}return r;}
-function aquatic(id){const r=new THREE.Group();if(id==='eelgrass'){line(r,[-.23,.12,0],[.24,.12,0],.018,'root','rhizome');for(let k=0;k<3;k++){const x=(k-1)*.18;roots(r,[x,.12,0],3);for(let i=0;i<3;i++)leaf(r,[x,.14,0],.69+(i%2)*.2,.11,(i-1)*.19,k*.4,'leaf',G.strap);}}else if(id==='duckweed'){for(let i=0;i<6;i++){const x=(i%3-1)*.16,z=(Math.floor(i/3)-.5)*.14;oell('thallus',r,[x,.5,z],[.13,.035,.09],i%2?'light':'leaf');line(r,[x,.48,z],[x+.02,.04+(i%2)*.1,z],.007,'root','root');} }else{for(let i=0;i<3;i++){const x=(i-1)*.24,y=id==='lotus'?.43+(i%2)*.08:.13;line(r,[x*.5,0,0],[x,y,0],.012);const o=omesh('leaf',r,id==='lotus'?G.disc:G.lily,'leaf',[x,y,0],[.19,.19,.19]);o.rotation.x=-Math.PI/2+.18*(i-1);}const h=id==='lotus'?.8:.43;line(r,[0,0,.08],[0,h,.08],.015);const f=flower(r,[0,h,.08],.13,id==='lotus'?'pink':'white',8);f.rotation.x=-.25;flower(f,[0,0,.018],.08,id==='lotus'?'rose':'white',6);if(id==='lotus'){line(r,[.22,.1,.05],[.22,.67,.05],.012);const top=omesh('fruit',r,G.cone,'light',[.22,.68,.05],[.07,.09,.06]);top.rotation.z=Math.PI;for(let j=0;j<3;j++)oell('seed',r,[.19+j*.03,.725,.06],[.009,.006,.009],'brown');}}return r;}
-function herbFlower(id){const r=new THREE.Group();if(id==='tulip'){oline('stem',r,[0,0,0],[0,.75,0],.018);leaf(r,[0,.06,0],.6,.16,-.5,0,'blueleaf');leaf(r,[0,.2,0],.49,.16,.55,2.7,'leaf');for(let i=0;i<6;i++){const a=i*TAU/6,o=oell('flower',r,[Math.sin(a)*.065,.81,Math.cos(a)*.05],[.065,.16,.036],i%2?'rose':'pink');o.rotation.x=Math.cos(a)*-.25;o.rotation.z=Math.sin(a)*.25;}}else if(id==='orchid'){rosette(r,.04,5,.38,.25,'dark');opolyline('stem',r,[[0,.08,0],[.02,.49,0],[.18,.85,0],[.36,.86,0]],.014);for(let i=0;i<3;i++){const x=.1+i*.11,y=.68+(i%2)*.13;const f=flower(r,[x,y,.03],.088,'white');oell('flower',f,[0,-.05,.025],[.034,.036,.024],'rose');}}else if(id==='dogrose'){stemLeaves(r,{h:.8,n:4,w:.11});for(let i=0;i<4;i++){const side=i%2?-1:1,y=.2+i*.15;for(let j=0;j<2;j++)leaf(r,[side*.06,y+j*.04,0],.14,.085,side*.8,j*2,'leaf');line(r,[0,y,0],[side*.03,y-.025,.02],.008,'bark');}flower(r,[0,.88,.02],.11,'pink');oell('fruit',r,[.15,.6,.03],[.035,.05,.034],'red');}else if(id==='edelweiss'){rosette(r,.03,7,.35,.1,'blueleaf');for(let i=0;i<3;i++){const x=(i-1)*.13,y=.57+(i%2)*.15;oline('stem',r,[0,.1,0],[x,y,0],.012);const f=flower(r,[x,y,.015],.095,'white',7);tagPlantOrgan(f,'leaf','雪绒花白色苞片');f.traverse(o=>{if(o.isMesh)tagPlantOrgan(o,'leaf','雪绒花白色苞片');});for(let k=0;k<3;k++)oell('flower',f,[(k-1)*.024,(k%2)*.023,.03],[.022,.024,.018],'cream');}}else{for(let k=0;k<3;k++){const x=(k-1)*.13,h=.7+(k%2)*.16;oline('stem',r,[0,0,0],[x,h,0],.013,id==='rosemary'?'bark':'stem');for(let i=0;i<4;i++)for(const s of[-1,1])leaf(r,[x*i/5,.14+i*.1,0],id==='rosemary'?.14:.16,.04,s*.75,k*.7,'blueleaf');if(id==='lavender')for(let i=0;i<6;i++)oell('flower',r,[x+(i%2?-.018:.018),h-.11+i*.045,0],[.032,.036,.027],'purple');else flower(r,[x,.63,.025],.03,'purple');}}return r;}
+function aquatic(id){
+  const r=new THREE.Group();
+  if(id==='eelgrass'){
+    line(r,[-.23,.12,0],[.24,.12,0],.018,'root','rhizome');
+    for(let k=0;k<3;k++){const x=(k-1)*.18;roots(r,[x,.12,0],3);for(let i=0;i<3;i++)leaf(r,[x,.14,0],.69+(i%2)*.2,.11,(i-1)*.19,k*.4,'leaf',G.strap);}
+  }else if(id==='duckweed'){
+    for(let i=0;i<6;i++){const x=(i%3-1)*.16,z=(Math.floor(i/3)-.5)*.14;oell('thallus',r,[x,.5,z],[.13,.035,.09],i%2?'light':'leaf');line(r,[x,.48,z],[x+.02,.04+(i%2)*.1,z],.007,'root','root');}
+  }else{
+    const lotus=id==='lotus';
+    if(lotus){
+      const underground=new THREE.Group();underground.name='lotus-rhizome-cutaway';r.add(underground);
+      // Swollen internodes are joined by narrower nodes; roots, petioles and
+      // peduncles originate at the nodes, not from a detached storage root.
+      for(const x of[-.12,.12])tagPlantOrgan(ell(underground,[x,-.105,.10],[.115,.058,.055],'cream'),'rhizome','藕的膨大节间（地下茎）');
+      for(const [index,x]of[-.24,0,.24].entries()){
+        const node=tagPlantOrgan(line(underground,[x-.016,-.105,.10],[x+.016,-.105,.10],.031,'root'),'rhizome','藕的节');node.name='lotus-rhizome-node-'+index;
+        roots(underground,[x,-.13,.10],4);
+      }
+      tagPlantOrgan(line(underground,[.24,-.105,.10],[.33,-.085,.10],.024,'cream'),'rhizome','根茎顶芽');
+      line(r,[-.39,-.012,-.09],[-.05,-.012,-.09],.004,'soil');line(r,[.05,-.012,-.09],[.39,-.012,-.09],.004,'soil');
+      r.userData.morphologyNote='藕是生于底泥的水平根茎，节上生根并连接叶柄与花梗。底泥剖开、地下部位放大，不按真实深度与比例；叶、花与莲蓬为不同生长阶段并置。';
+    }
+    for(let i=0;i<3;i++){
+      const x=(i-1)*.24,y=lotus?.43+(i%2)*.08:.13;
+      line(r,lotus?[x,-.105,.10]:[x*.5,0,0],[x,y,0],.012,'stem','leaf');
+      const o=omesh('leaf',r,lotus?G.disc:G.lily,'leaf',[x,y,0],[.19,.19,.19]);o.rotation.x=-Math.PI/2+.18*(i-1);
+    }
+    const h=lotus?.8:.43;line(r,lotus?[0,-.105,.10]:[0,0,.08],[0,h,.08],.015);
+    const f=flower(r,[0,h,.08],.13,lotus?'pink':'white',8);f.rotation.x=-.25;flower(f,[0,0,.018],.08,lotus?'rose':'white',6);
+    if(lotus){
+      line(r,[.24,-.105,.10],[.22,.67,.05],.012);
+      const top=omesh('fruit',r,G.cone,'light',[.22,.68,.05],[.07,.09,.06]);top.rotation.z=Math.PI;
+      for(let j=0;j<3;j++)oell('seed',r,[.19+j*.03,.725,.06],[.009,.006,.009],'brown');
+    }
+  }
+  return r;
+}
+function herbFlower(id){const r=new THREE.Group();if(id==='tulip'){
+  oline('stem',r,[0,0,0],[0,.75,0],.018);leaf(r,[0,.06,0],.6,.16,-.5,0,'blueleaf');leaf(r,[0,.2,0],.49,.16,.55,2.7,'leaf');
+  for(let i=0;i<6;i++){const a=i*TAU/6,o=oell('flower',r,[Math.sin(a)*.065,.81,Math.cos(a)*.05],[.065,.16,.036],i%2?'rose':'pink');o.rotation.x=Math.cos(a)*-.25;o.rotation.z=Math.sin(a)*.25;}
+  const underground=new THREE.Group();underground.name='tulip-bulb-cutaway';r.add(underground);
+  // Open the front half of the bulb: fleshy scale leaves surround a bud above
+  // the short stem (basal plate); true roots grow below the basal plate.
+  for(const [index,size]of[[.135,.17,.095],[.112,.15,.077],[.084,.13,.06],[.055,.105,.04]].entries()){
+    const scale=omesh('bulb',underground,G.bulbScale,index===0?'root':index%2?'cream':'white',[0,-.10,0],size);
+    scale.name='tulip-fleshy-scale-'+index;scale.userData.plantOrganDetail=index===0?'外层鳞叶与外皮剖示':'储藏养分的肉质鳞叶';
+  }
+  const basal=tagPlantOrgan(mesh(underground,G.stem,'cream',[0,-.252,0],[.075,.028,.065]),'bulb','鳞茎基盘（短缩茎）');basal.name='tulip-basal-plate';basal.userData.plantOrganAliases=['stem'];
+  tagPlantOrgan(mesh(underground,G.cone,'light',[0,-.105,.035],[.029,.20,.027]),'bulb','鳞叶内的芽');
+  roots(underground,[0,-.267,0],6);
+  line(r,[-.25,-.012,-.08],[-.035,-.012,-.08],.004,'soil');line(r,[.035,-.012,-.08],[.25,-.012,-.08],.004,'soil');
+  r.userData.morphologyNote='鳞茎由短缩茎基盘、肉质鳞叶和芽组成，下方才是真正的根。前侧剖开，地下部位放大，不按真实深度与比例。';
+}else if(id==='orchid'){rosette(r,.04,5,.38,.25,'dark');opolyline('stem',r,[[0,.08,0],[.02,.49,0],[.18,.85,0],[.36,.86,0]],.014);for(let i=0;i<3;i++){const x=.1+i*.11,y=.68+(i%2)*.13;const f=flower(r,[x,y,.03],.088,'white');oell('flower',f,[0,-.05,.025],[.034,.036,.024],'rose');}}else if(id==='dogrose'){stemLeaves(r,{h:.8,n:4,w:.11});for(let i=0;i<4;i++){const side=i%2?-1:1,y=.2+i*.15;for(let j=0;j<2;j++)leaf(r,[side*.06,y+j*.04,0],.14,.085,side*.8,j*2,'leaf');line(r,[0,y,0],[side*.03,y-.025,.02],.008,'bark');}flower(r,[0,.88,.02],.11,'pink');oell('fruit',r,[.15,.6,.03],[.035,.05,.034],'red');}else if(id==='edelweiss'){rosette(r,.03,7,.35,.1,'blueleaf');for(let i=0;i<3;i++){const x=(i-1)*.13,y=.57+(i%2)*.15;oline('stem',r,[0,.1,0],[x,y,0],.012);const f=flower(r,[x,y,.015],.095,'white',7);tagPlantOrgan(f,'leaf','雪绒花白色苞片');f.traverse(o=>{if(o.isMesh)tagPlantOrgan(o,'leaf','雪绒花白色苞片');});for(let k=0;k<3;k++)oell('flower',f,[(k-1)*.024,(k%2)*.023,.03],[.022,.024,.018],'cream');}}else{for(let k=0;k<3;k++){const x=(k-1)*.13,h=.7+(k%2)*.16;oline('stem',r,[0,0,0],[x,h,0],.013,id==='rosemary'?'bark':'stem');for(let i=0;i<4;i++)for(const s of[-1,1])leaf(r,[x*i/5,.14+i*.1,0],id==='rosemary'?.14:.16,.04,s*.75,k*.7,'blueleaf');if(id==='lavender')for(let i=0;i<6;i++)oell('flower',r,[x+(i%2?-.018:.018),h-.11+i*.045,0],[.032,.036,.027],'purple');else flower(r,[x,.63,.025],.03,'purple');}}return r;}
 function carnivore(id){const r=new THREE.Group();for(let i=0;i<4;i++){const a=i*TAU/4,x=Math.sin(a)*.22,y=.2+(i%2)*.16,z=Math.cos(a)*.09;line(r,[0,0,0],[x,y,z],.01);if(id==='venusflytrap'){leaf(r,[0,0,0],.25,.12,i*.8,a,'leaf');const trap=new THREE.Group();trap.position.set(x,y,z);trap.rotation.z=-x;r.add(trap);tagPlantOrgan(trap,'leaf');for(const s of[-1,1]){const m=oell('leaf',trap,[s*.05,.03,0],[.067,.095,.026],'rose',s*-.35);for(let j=0;j<4;j++)line(trap,[s*(.072+(j%2)*.015),-.025+j*.03,.015],[s*.13,-.02+j*.03,.018],.003,'light');}}else{oell('leaf',r,[x,y,z],[.075,.075,.022],'rose');for(let j=0;j<5;j++){const b=j*TAU/5;line(r,[x+Math.sin(b)*.055,y+Math.cos(b)*.055,z],[x+Math.sin(b)*.1,y+Math.cos(b)*.1,z+.02],.003,'red');oell('leaf',r,[x+Math.sin(b)*.1,y+Math.cos(b)*.1,z+.025],[.008,.008,.008],'cream');}}}oline('stem',r,[0,0,-.02],[.01,.87,-.02],.008);flower(r,[.01,.87,-.01],.038,'white');return r;}
 function ginkgo(){const r=new THREE.Group();oline('stem',r,[0,0,0],[0,.85,0],.025,'bark');for(let i=0;i<6;i++){const side=i%2?-1:1,y=.24+i*.1,x=side*.12;line(r,[0,y,0],[x,y+.07,0],.009,'bark');leaf(r,[x,y+.07,0],.24,.26,side*-.4,i*.7,i%2?'light':'leaf',G.fan);}for(let i=0;i<2;i++){line(r,[.1,.4,0],[.14+i*.045,.33,.04],.004);oell('seed',r,[.14+i*.045,.3,.04],[.031,.042,.03],'yellow');}return r;}
 function conifer(id){const r=new THREE.Group(),pine=id==='scotspine',cedar=id==='cedar',dawn=id==='dawnredwood',redwood=id==='coastredwood';oline('stem',r,[0,0,0],[0,1,0],redwood?.045:.028,'bark');if(pine){for(let i=0;i<5;i++){const y=.35+i*.12,side=i%2?-1:1,x=side*(.27-i*.035);line(r,[0,y-.1,0],[x,y,0],.012,'bark');for(let j=0;j<5;j++)leaf(r,[x,y,0],.22,.025,(j-2)*.35,i*.7,'leaf',G.strap);}for(let i=0;i<2;i++)oell('cone',r,[(i?1:-1)*.17,.38+i*.22,.05],[.04,.066,.035],'brown');}else if(dawn){for(let i=0;i<6;i++){const y=.25+i*.12,w=.36-i*.04;for(const side of[-1,1]){const o=leaf(r,[0,y,0],w,.22,side*Math.PI/2,0,'leaf',G.fern);line(r,[0,y,0],[side*w,y,0],.006,'bark');}}oell('cone',r,[.17,.3,.05],[.033,.036,.032],'brown');}else{for(let i=0;i<5;i++){const y=.26+i*.155,w=(redwood?.27:cedar?.37:.32)-i*.046;if(cedar){const a=oell('leaf',r,[i%2?.045:-.035,y,0],[w,.06,w*.45],i%2?'leaf':'dark');line(r,[0,y-.08,0],[w*.8,y,0],.009,'bark');}else{omesh('leaf',r,G.cone,i%2?'leaf':'dark',[0,y+.13,0],[w,.38,w*.66]);}}if(id==='norwayspruce')for(let i=0;i<2;i++)oell('cone',r,[i?-.14:.18,.3+i*.14,.11],[.035,.095,.035],'brown');if(cedar)oell('cone',r,[.12,.65,.07],[.04,.07,.04],'brown');if(redwood)oell('cone',r,[.15,.4,.08],[.025,.029,.023],'brown');}return r;}

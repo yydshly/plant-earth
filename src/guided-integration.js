@@ -59,7 +59,7 @@ export function connectGuidedLearning({learning,globalEvidence,audio,onLayout,on
       }else if(stage==='map'){
         learning.close();globalEvidence.open(location.cropId||globalEvidence.getState().cropId,location.mode);
         globalEvidence.restoreMap(fresh?{...location,fullMap:false}:location);
-      }else if(stage==='review'){const worked=getWorkedExampleSummary(globalThis.ATLAS_DATA),reference=worked?.cropId||globalEvidence.getState().cropId,regionId=worked?.regionId||journey?.getState().locations?.regions?.regionId;learning.close();globalEvidence.open(reference);globalEvidence.setGuidedStage('review');globalEvidence.setReviewContext?.(true,{cropId:reference,regionId});}else{globalEvidence.close({silent:true});learning.close();}
+      }else if(stage==='review'){const worked=getWorkedExampleSummary(globalThis.ATLAS_DATA),reference=worked?.cropId||globalEvidence.getState().cropId,regionId=worked?.regionId||journey?.getState().locations?.regions?.regionId;learning.close();globalEvidence.open(reference,worked?.returnTarget?.location?.mode||'production');globalEvidence.setGuidedStage('review');globalEvidence.setReviewContext?.(true,{cropId:reference,regionId});}else{globalEvidence.close({silent:true});learning.close();}
     }finally{navigating=false;onLayout?.();}
     // The shell ignores synchronous reports while it is navigating. Capture
     // the resulting position once that transition is complete, before a later

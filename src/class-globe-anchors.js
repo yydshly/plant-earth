@@ -3,6 +3,7 @@ import {createCropMiniature,disposeMiniature} from './plant-miniatures.js';
 import {resolveClassGlobeAnchors,classGlobeAnchorFocus} from './class-globe-anchor-model.js';
 import {layoutGeographyLabels} from './geography-label-layout.js';
 import {createPlantOrganHighlight} from './plant-organ-highlight.js';
+import {resolveClassCameraPlan} from './class-camera-plan.js';
 
 const NS='http://www.w3.org/2000/svg';
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -22,7 +23,7 @@ export function createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vecto
   const dotGeometry=new THREE.SphereGeometry(.01,12,8),ringGeometry=new THREE.RingGeometry(.019,.024,32);
   const dotMaterial=new THREE.MeshBasicMaterial({color:'#f7e1a2',depthTest:false,depthWrite:false}),ringMaterial=new THREE.MeshBasicMaterial({color:'#e9d6a2',side:THREE.DoubleSide,depthTest:false,depthWrite:false,transparent:true,opacity:.85}),leaderMaterial=new THREE.LineBasicMaterial({color:'#d3ddae',depthTest:false,depthWrite:false,transparent:true,opacity:.85});
   let enabled=false,fullMap=false,scene=null,entries=[],sourceKey='',destroyed=false,observation=null;
-  const pointOrigin=new THREE.Vector3(),cameraWorld=new THREE.Vector3(),inverse=new THREE.Quaternion(),orientation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,-.27,0));
+  const pointOrigin=new THREE.Vector3(),cameraWorld=new THREE.Vector3(),viewDirection=new THREE.Vector3(),inverse=new THREE.Quaternion(),orientation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,-.27,0));
 
   function visibleRect(selector){
     const element=document.querySelector(selector);if(!element||element.hidden||!element.getClientRects?.().length)return null;
@@ -65,7 +66,7 @@ export function createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vecto
     });
     group.visible=enabled&&!fullMap;layer.hidden=leaders.hidden=!group.visible;leaders.style.display=group.visible?'':'none';if(!group.visible)for(const entry of entries){entry.visible=entry.labelVisible=false;entry.label.hidden=true;entry.leader.style.display=entry.dot.style.display='none';}requestDraw?.();return descriptors.map(d=>({...d}));
   }
-  function project(point){const p=point.clone().applyMatrix4(globe.matrixWorld),normal=p.clone().sub(pointOrigin).normalize(),facing=normal.dot(cameraWorld.clone().sub(p).normalize());p.project(camera);return {x:(p.x+1)*globeRoot.clientWidth/2,y:(1-p.y)*globeRoot.clientHeight/2,facing};}
+  function project(point){const p=point.clone().applyMatrix4(globe.matrixWorld),normal=p.clone().sub(pointOrigin).normalize(),facing=normal.dot(camera.isOrthographicCamera?viewDirection:cameraWorld.clone().sub(p).normalize());p.project(camera);return {x:(p.x+1)*globeRoot.clientWidth/2,y:(1-p.y)*globeRoot.clientHeight/2,facing};}
   function setObservation(next){observation=next||null;for(const entry of entries){const active=entry.descriptor.active&&observation?.plantId===entry.descriptor.cropId;if(active&&!entry.organFocus)entry.organFocus=createPlantOrganHighlight(entry.plant);entry.organFocus?.setObservation(active?observation:null);}requestDraw?.();}
   function beforeRender(){
     const active=enabled&&!fullMap&&!destroyed;group.visible=active;layer.hidden=leaders.hidden=!active;leaders.style.display=active?'':'none';
@@ -73,7 +74,7 @@ export function createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vecto
     for(const entry of entries){entry.label.hidden=true;entry.leader.style.display=entry.dot.style.display='none';entry.visible=entry.labelVisible=false;entry.labelRect=null;}
     if(!active)return;
     const width=globeRoot.clientWidth,height=globeRoot.clientHeight;if(!width||!height)return;
-    globe.getWorldPosition(pointOrigin);camera.getWorldPosition(cameraWorld);globe.getWorldQuaternion(inverse).invert();const bill=inverse.clone().multiply(orientation),pixels=(camera.top-camera.bottom)/height,hardBlocks=blockers(),modelBoxes=[],candidates=[];
+    globe.getWorldPosition(pointOrigin);camera.getWorldPosition(cameraWorld);camera.getWorldDirection(viewDirection).negate();globe.getWorldQuaternion(inverse).invert();const bill=inverse.clone().multiply(orientation),pixels=(camera.top-camera.bottom)/height,hardBlocks=blockers(),modelBoxes=[],candidates=[];
     leaders.setAttribute('viewBox','0 0 '+width+' '+height);
     const ordered=[...entries].sort((a,b)=>Number(b.descriptor.active)-Number(a.descriptor.active));
     for(const entry of ordered){
@@ -105,5 +106,6 @@ export function createClassGlobeAnchors({data,crops,globe,camera,globeRoot,vecto
     }
   }
   function clear(){enabled=false;scene=null;observation=null;sourceKey='';clearEntries();organLabel.hidden=true;group.visible=false;layer.hidden=leaders.hidden=true;leaders.style.display='none';requestDraw?.();}
-  return {setScene,setObservation,beforeRender,clear,getState:()=>({enabled,fullMap,scope:scene?.scope||null,anchors:entries.map(e=>({...e.descriptor,organFocus:e.organFocus?.getState()||null,visible:e.visible,labelVisible:e.labelVisible,screen:e.screen?{...e.screen}:null,labelRect:e.labelRect?{...e.labelRect}:null,modelOffset:{...e.modelOffset}})),focus:classGlobeAnchorFocus(entries.map(e=>e.descriptor))}),destroy(){if(destroyed)return;clear();destroyed=true;group.removeFromParent();layer.remove();leaders.remove();dotGeometry.dispose();ringGeometry.dispose();dotMaterial.dispose();ringMaterial.dispose();leaderMaterial.dispose();}};
+  const getCameraPlan=()=>resolveClassCameraPlan({scene,anchors:entries.map(entry=>entry.descriptor)});
+  return {setScene,setObservation,beforeRender,clear,getCameraPlan,getState:()=>({enabled,fullMap,scope:scene?.scope||null,cameraPlan:getCameraPlan(),anchors:entries.map(e=>({...e.descriptor,morphologyNote:e.plant.userData.morphologyNote||null,organFocus:e.organFocus?.getState()||null,visible:e.visible,labelVisible:e.labelVisible,screen:e.screen?{...e.screen}:null,labelRect:e.labelRect?{...e.labelRect}:null,modelOffset:{...e.modelOffset}})),focus:classGlobeAnchorFocus(entries.map(e=>e.descriptor))}),destroy(){if(destroyed)return;clear();destroyed=true;group.removeFromParent();layer.remove();leaders.remove();dotGeometry.dispose();ringGeometry.dispose();dotMaterial.dispose();ringMaterial.dispose();leaderMaterial.dispose();}};
 }

@@ -25,6 +25,7 @@ import {createEvidenceReadout} from './evidence-readout.js';
 import {resolveMapObservation} from './map-observation-model.js';
 import {createMapEvidenceCues} from './map-evidence-cues.js';
 import {resolveWorkedExampleReadout} from './regional-worked-example.js';
+import {createRegionalScaleDemo} from './regional-scale-demo.js';
 
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const svg=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -76,8 +77,12 @@ export function createGlobalEvidence(api){
   const regionalDock=node('section',null,'globe-player-dock');regionalDock.id='regional-player-dock';regionalDock.hidden=true;regionalDock.setAttribute('aria-label','地区课堂语音与字幕');host.append(regionalDock);
   const courseNotes=createContextNotes('course-context-notes',courseDock),regionalNotes=createContextNotes('regional-context-notes',regionalDock),mapNotes=createContextNotes('map-context-notes',host.querySelector('.global-tour'));
   const regionalReadout=createEvidenceReadout(regionalDock,{id:'regional-evidence-readout',onLayout:()=>api.onLayout?.()}),mapReadout=createEvidenceReadout(host.querySelector('.global-tour'),{id:'map-evidence-readout',onLayout:()=>api.onLayout?.()});
+  const regionalScale=createRegionalScaleDemo(regionalReadout.element,{onLayout:()=>api.onLayout?.()});
   const companion=node('aside',null,'class-globe-companion');companion.hidden=true;companion.setAttribute('aria-label','当前类别的形态与讲解');headerHost.append(companion);
   const dataControls=node('aside',null,'globe-data-controls');dataControls.id='globe-data-controls';dataControls.hidden=true;dataControls.setAttribute('aria-label','球面讲解的对象与资料');headerHost.append(dataControls);
+  // A review still uses coloured data on the globe. Keep its meaning in the
+  // measured header instead of hiding the legend with the audio controls.
+  const reviewLegend=node('section',null,'review-map-legend');reviewLegend.id='review-map-legend';reviewLegend.hidden=true;reviewLegend.setAttribute('aria-label','综合回顾地图图例与数据含义');headerHost.append(reviewLegend);let reviewLegendKey='';
   host.querySelector('.global-tour').append($('global-key'));
   function createContextNotes(id,parent){const details=node('details',null,'globe-context-notes');details.id=id;details.hidden=true;details.append(node('summary','本段问题与解释'),node('div',null,'globe-context-body'));details.addEventListener('toggle',()=>{if(details.open&&innerWidth<=760){const active=document.activeElement;if(id==='course-context-notes'&&courseDetailExpanded)setCourseDetailExpanded(false);if(id==='regional-context-notes'&&regionalDetailExpanded)setRegionalDetailExpanded(false);if(id==='map-context-notes'&&mapDetailExpanded)setMapDetailExpanded(false);if(details.contains(active))active.focus?.({preventScroll:true});}api.onLayout?.();requestDraw();});parent.prepend(details);return details;}
   function renderContextNotes(target,focus,options={}){target.hidden=!focus;const body=target.querySelector('.globe-context-body');body.replaceChildren();if(!focus)return body;if(target.dataset.topic!==focus.key)target.open=false;target.dataset.topic=focus.key;target.firstElementChild.textContent=focus.question+' · 解释与依据';renderTeachingFocus(body,focus,options);return body;}
@@ -112,11 +117,12 @@ export function createGlobalEvidence(api){
   function makeDataButton(text,action){const b=node('button',text);b.type='button';b.onclick=()=>{action();const replacement=[...dataControls.querySelectorAll('button')].find(button=>button.textContent===text)||dataControls.querySelector('select');if(replacement?.getClientRects().length)replacement.focus({preventScroll:true});};return b;}
   function renderDataPresentation(){
     refreshDataGate();
+    renderReviewLegend();
     const mapFocus=enabled&&!regionalFocus&&!courseFocus(),regionActive=enabled&&regionalFocus;
     regionalDock.hidden=!regionActive||!regionalScene||regionalScene.view==='home';mapNotes.hidden=!mapFocus;regionalNotes.hidden=regionalDock.hidden||regionalScene?.example===true;
     const sourceDock=host.querySelector('.global-tour').getBoundingClientRect();host.style.setProperty('--data-dock-height',sourceDock.height+'px');
     host.dataset.mapFocus=String(mapFocus);host.dataset.mapDetail=String(mapDetailExpanded);host.dataset.regionalDetail=String(regionalDetailExpanded);
-    if(!regionActive){regionalReadout.clear();regionalFlatCues?.clear();}if(!mapFocus){mapObservation=null;mapFollowPosition='';mapReadout.clear();mapEvidenceCues?.clear();host.dataset.mapObservation='false';}
+    if(!regionActive){regionalScale.clear();regionalReadout.clear();regionalFlatCues?.clear();}if(!mapFocus){mapObservation=null;mapFollowPosition='';mapReadout.clear();mapEvidenceCues?.clear();host.dataset.mapObservation='false';}
     if(mapFocus)updateMapObservation();
     dataToggle.hidden=reviewContext||!mapFocus&&!regionActive;dataToggle.textContent=regionActive?(regionalDetailExpanded?'收起地区资料':'展开地区资料'):(mapDetailExpanded?'收起数值与依据':'展开数值与依据');dataToggle.setAttribute('aria-expanded',String(regionActive?regionalDetailExpanded:mapDetailExpanded));
     syncMapReference(mapFocus&&!reviewContext);
@@ -186,6 +192,7 @@ export function createGlobalEvidence(api){
     host.dataset.regionalFocusField=observation?.field||'';host.dataset.regionalObservationTime=String(scene?.observation?.currentTime||0);host.dataset.regionalObservationPlaying=String(scene?.observation?.playing===true);
     host.dataset.regionalExample=String(scene?.example===true);host.dataset.regionalReasoningPhase=observation?.phase||'';
     regionalReadout.update(observation,{region,active:enabled&&regionalFocus&&scene?.view!=='home'&&!scene?.comparison});
+    if(enabled&&regionalFocus&&scene?.view!=='home'&&!scene?.comparison)regionalScale.update({scene,region,observation,fullMap});else regionalScale.clear();
     const focus=state?.focus,position=focus?[focus.lon,focus.lat].join(':'):'';
     if(scene?.following===false)regionalFollowPosition='';else if(position&&position!==regionalFollowPosition){regionalFollowPosition=position;moveTo(focus.lon,focus.lat);}
     if(fullMap&&observation&&state.focus)regionalFlatCues?.setScene({...observation,topic:observation.field,target:{...state.focus,kind:'teaching-point',label:state.focus.label||region?.name}},{fullMap:true});else regionalFlatCues?.clear();
@@ -222,16 +229,17 @@ export function createGlobalEvidence(api){
     const key=observation?id+':'+observation.key:'';if(key===courseObservationKey){requestDraw();return;}courseObservationKey=key;
     observationRow.hidden=!observation;
     if(observation){
-      const state=courseAnchors?.getState().anchors.find(a=>a.active)?.organFocus;
+      const anchor=courseAnchors?.getState().anchors.find(a=>a.active),state=anchor?.organFocus;
       host.dataset.plantOrgan=observation.organKey||'';host.dataset.plantTargeted=String(!!state?.targeted);host.dataset.plantTargetCount=String(state?.targetCount||0);
       observationTitle.textContent=(crops.get(id)?.name||id)+' · '+observation.title+(state?.rootSchematicNote?'（功能示意）':'');
       observationReason.textContent=observation.organKey&&!state?.targeted?'当前图中未显示这一部位；保留整株作为参照。':observation.why||observation.lookAt||'';
+      if(state?.targeted&&['rhizome','bulb'].includes(observation.organKey)&&anchor?.morphologyNote)observationReason.textContent+=' · '+anchor.morphologyNote;
       if(fullMap){observationTitle.textContent=(crops.get(id)?.name||id)+' · 地理对照';observationReason.textContent='语音仍在介绍'+(observation.organLabel||'当前环境条件')+'；切回3D地球观察对应部位，字幕与播放位置保留。';}
     }else{host.dataset.plantOrgan='';host.dataset.plantTargeted='false';host.dataset.plantTargetCount='0';}
     api.onLayout?.();requestDraw();
   }
   function receiveClassScene(scene){
-    const same=scene&&classScene&&['scope','classId','cropId','step','spokenPlantId','following','regionId','text'].every(key=>scene[key]===classScene[key]);
+    const same=scene&&classScene&&scene.cameraCue?.key===classScene.cameraCue?.key&&['scope','classId','cropId','step','spokenPlantId','following','regionId','text'].every(key=>scene[key]===classScene[key]);
     if(same){classScene=scene;updateCourseObservation();return;}
     const previous=classScene,wasFocused=courseFocus();if(scene&&scene.classId!==previous?.classId){courseDetailExpanded=false;following=true;}classScene=scene;if(scene&&!previous)setFullMap(false,{force:true});
     if(scene?.scope==='biodiversity'){
@@ -255,6 +263,7 @@ export function createGlobalEvidence(api){
     if(!crops.has(id))return;if(!resumeFollow)classroom.pause();
     if(id!==cropId)changePlant(id,pp.has(id)?'production':'botanical');following=resumeFollow;
     renderClassScene();const point=anchor||courseAnchors?.getState().anchors.find(a=>a.cropId===id);
+    if(resumeFollow){const plan=courseAnchors?.getCameraPlan?.();if(plan){courseAnchorKey=plan.key;moveTo(plan.lon,plan.lat);return;}}
     if(point&&Number.isFinite(point.lon)&&Number.isFinite(point.lat))moveTo(point.lon,point.lat);
   }
   function renderClassScene(scene=classScene){
@@ -262,13 +271,19 @@ export function createGlobalEvidence(api){
     const toggle=$('global-catalog-toggle');if(active){toggle.textContent=detail?'回到地球看课':'展开课程详情';toggle.setAttribute('aria-expanded',String(detail));}
     companion.hidden=!active;companion.replaceChildren();courseDock.hidden=!active||scene.step===3;courseNotes.hidden=!active||scene.step===3;
     const notes=Object.fromEntries((CROP_CLASSES.find(c=>c.id===scene?.classId)?.representatives||[]).map(p=>[p.id,p.note]));
-    if(reviewContext){renderDataPresentation();return;}if(active){courseAnchors?.setScene({...scene,representativeNotes:notes},{activeCropId:following?(scene.spokenPlantId||cropId):cropId,fullMap});const key=scene.classId+':'+(scene.spokenPlantId||cropId);if(scene.scope==='agriculture'&&following&&key!==courseAnchorKey){const anchor=courseAnchors?.getState().anchors.find(a=>a.cropId===(scene.spokenPlantId||cropId));if(anchor){courseAnchorKey=key;moveTo(anchor.lon,anchor.lat);}}}else{courseAnchors?.clear();courseAnchorKey='';}
+    if(reviewContext){renderDataPresentation();return;}
+    let cameraPlan=null;
+    if(active){
+      courseAnchors?.setScene({...scene,representativeNotes:notes},{activeCropId:following?(scene.spokenPlantId||cropId):cropId,fullMap});cameraPlan=courseAnchors?.getCameraPlan?.();
+      host.dataset.courseCameraKey=cameraPlan?.key||'';host.dataset.courseCameraTarget=cameraPlan?JSON.stringify([cameraPlan.lon,cameraPlan.lat]):'';
+      if(scene.scope==='agriculture'&&following&&cameraPlan?.key!==courseAnchorKey&&cameraPlan){courseAnchorKey=cameraPlan.key;moveTo(cameraPlan.lon,cameraPlan.lat);}
+    }else{courseAnchors?.clear();courseAnchorKey='';host.dataset.courseCameraKey='';host.dataset.courseCameraTarget='';}
     courseObservationKey='';updateCourseObservation();
     const teachingFocus=active?courseTeachingFocus(scene):null;if(enabled&&teachingFocus)queueTeachingFocus(teachingFocus);
     renderDataPresentation();if(!active)return;
     companion.dataset.step=String(scene.step);companion.classList.toggle('is-bio-scene',scene.scope==='biodiversity');
     const heading=node('div',null,'course-globe-heading'),title=node('strong',scene.title);heading.append(title);companion.append(heading);
-    const geography=teachingGeography();if(geography)companion.append(node('p','地理参照：'+[geography.country,geography.region].filter(Boolean).join(' → '),'course-geography-reference'));
+    const geography=teachingGeography();if(geography)companion.append(node('p','地理参照：'+[geography.country,geography.region].filter(Boolean).join(' → ')+(following&&cameraPlan?.kind==='comparison'?' · 同幕比较':'') ,'course-geography-reference'));
     const noteBody=renderContextNotes(courseNotes,teachingFocus,{remember:false});
     if(scene.scope==='biodiversity'&&scene.step===0){const photo=photos.get(scene.representativeIds?.[0]||cropId);if(photo){const figure=node('figure',null,'course-real-photo'),img=node('img'),caption=node('figcaption'),link=node('a',photo.credit),license=node('a',photo.license);img.src=photo.file;img.loading='lazy';img.decoding='async';img.alt=photo.caption;link.href=photo.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';license.href=photo.licenseUrl;license.target='_blank';license.rel='noopener noreferrer';caption.append(node('span','实物参照 · 非本例现场'),link,document.createTextNode(' · '),license);figure.append(img,caption);noteBody.prepend(figure);}}
     const steps=node('nav',null,'course-globe-steps');steps.setAttribute('aria-label','当前植物课步骤');const labels=scene.scope==='biodiversity'?['形态','环境','地区','想一想']:['用途','器官','代表','想一想'];
@@ -401,6 +416,18 @@ export function createGlobalEvidence(api){
     if(courseFocus()){meaning.replaceChildren(node('span',mode==='production'?'本类地图例子：'+current().name+' · '+prod()?.year+' 年'+(metric==='area'?'收获面积（公顷）':'产量（吨）')+'。颜色比较国家总量，不是农田覆盖。':'当前植物：'+current().name+' · 区域记录；黄色点为环境教学采样。'));const legend=node('span',null,'course-map-key');for(const [color,text] of mapLegendItems()){const item=node('span'),swatch=node('i');swatch.style.background=color;item.append(swatch,document.createTextNode(text));legend.append(item);}meaning.append(legend);}
     for(const f of featureList()){const code=codeFor(f),p=svg('path',{d:path(f),fill:colorFor(code),stroke:'#728e9b','stroke-width':'.45',tabindex:'0',role:'button','aria-label':nameFor(f)+'：'+(mode==='production'?fmt(valueFor(recordFor(code),metric)):statusName[botanicalStatus(dist(),code)])});const t=svg('title');t.textContent=p.getAttribute('aria-label');p.append(t);p.onclick=()=>choose(code,{manual:true});p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(code,{manual:true});}};dataLayer.append(p);if(code===selected)outlineLayer.append(svg('path',{d:path(f),fill:'none',stroke:C.selected,'stroke-width':2,'pointer-events':'none'}));}geographicLabels.renderWorld();}
   function renderKey(){const key=$('global-key');key.replaceChildren();for(const [color,text] of mapLegendItems()){const item=node('span'),i=node('i');i.style.background=color;item.append(i,document.createTextNode(text));key.append(item);}key.append(node('p',mode==='production'?'国家地名帮助定位；颜色比较统计总量，不是田块分布。':'细亮线为国界参照；色块为植物记录区，引入野生不等于栽培。'));}
+  function renderReviewLegend(){
+    reviewLegend.hidden=!enabled||!reviewContext;
+    if(reviewLegend.hidden){reviewLegendKey='';return;}
+    const key=[cropId,mode,metric,evidenceReady].join(':');if(key===reviewLegendKey)return;reviewLegendKey=key;reviewLegend.replaceChildren();
+    reviewLegend.dataset.mode=mode;reviewLegend.dataset.crop=cropId;
+    if(!evidenceReady){reviewLegend.append(node('strong','回顾地图资料正在载入'),node('span','尚未载入不表示没有记录。'));return;}
+    const p=prod(),title=mode==='production'?`${current().name} · ${p.year}年${metric==='area'?'收获面积 / 公顷':'产量 / 吨'}`:`${current().name} · 原生与引入记录`;
+    reviewLegend.append(node('strong',title));const items=node('div',null,'review-map-legend-items');
+    for(const [color,text]of mapLegendItems()){const item=node('span'),swatch=node('i');swatch.style.background=color;swatch.setAttribute('aria-hidden','true');item.append(swatch,document.createTextNode(text));items.append(item);}reviewLegend.append(items);
+    const meaning=node('span',mode==='production'?'颜色比较国家年度总量；旁遮普标记是环境教学定位，不表示该点有农田。':'色块表示植物地理记录区；引入野生不等于栽培，灰色不代表绝对不存在。','review-map-meaning');
+    const source=node('a',mode==='production'?'FAOSTAT · 核对来源 ↗':'Kew WCVP · 核对来源 ↗');source.href=mode==='production'?production.metadata.sourceUrl:botanical.metadata.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';reviewLegend.append(meaning,source);
+  }
   function renderEntryEvidence(){renderClassRoute();const e=$('global-entry-evidence'),p=prod(),b=dist();e.replaceChildren();const summary=node('p',current().collection==='agriculture'?'农业与园艺 · 按用途认识':'其他代表植物 · '+current().group);e.append(summary);if(current().collection==='biodiversity'){const lesson=node('button','进入'+current().name+'的完整课程');lesson.className='bio-open-course';lesson.onclick=()=>{if(api.onCourseOpen?.({courseScope:'biodiversity',view:'lesson',cropId,step:0}))return;classroom.openBiodiversity(cropId);setCatalogueTab('learn');setCatalogueOpen(true);};e.append(lesson);}const categories=node('div',null,'global-class-chips');for(const c of classroom?.classesForCrop(current())||[]){const button=node('button',c.group);button.title='认识'+c.group+'这一类';button.onclick=()=>{if(api.onCourseOpen?.({courseScope:'agriculture',view:'lesson',classId:c.id,step:0}))return;classroom.showClass(c.id);setCatalogueTab('learn');setCatalogueOpen(true);};categories.append(button);}if(categories.childNodes.length){e.append(categories,node('small','点击类别，先了解用途、器官和同类差异。'));}for(const [title,text] of [['农业统计',p?(p.mappingType==='broader-commodity'?'合并商品，不能单独代表本条目':'已接入 '+p.year+' 年商品记录'):'本条目未接入，不表示没有生产'],['原生与引入',b?.status==='available'?'已接入 Kew 区域记录':'本次统一数据未接入'],['环境知识',profiles.has(cropId)?'已接入定性档案':'尚未接入']]){const line=node('p');line.append(node('strong',title+'：'),document.createTextNode(text));e.append(line);}if(current().nameNote)e.append(node('small',current().nameNote));if(current().rangeScopeNote)e.append(node('p',current().rangeScopeNote,'global-mapping-note'));if(current().modelNote)e.append(node('small',current().modelNote));}
   function render(){
     const c=current(),p=prod(),b=dist();$('global-plant').value=cropId;$('global-production').disabled=!p;$('global-production').setAttribute('aria-pressed',String(mode==='production'));$('global-botanical').setAttribute('aria-pressed',String(mode==='botanical'));$('global-metric-label').hidden=mode!=='production';$('global-metric').value=metric;
@@ -470,7 +497,7 @@ export function createGlobalEvidence(api){
   }
   $('global-catalog-toggle').onclick=()=>{if(courseFocus()&&classScene){setCourseDetailExpanded(!courseDetailIsExpanded());return;}if($('global-catalog').hidden&&catalogueTab==='learn'&&api.onCourseOpen?.(classroom.getUIState()))return;setCatalogueOpen($('global-catalog').hidden);};$('global-catalog-close').onclick=()=>{if(courseFocus()&&classScene){setCourseDetailExpanded(false);return;}setCatalogueOpen(false);$('global-catalog-toggle').focus({preventScroll:true});};$('global-catalog-collection').onchange=e=>{catalogueCollection=e.target.value;catalogueGroup='';renderCatalogueGroups();renderCatalogue();};$('global-catalog-group').onchange=e=>{catalogueGroup=e.target.value;renderCatalogue();};$('global-catalog-search').oninput=e=>{catalogueQuery=e.target.value;renderCatalogue();};$('global-intro-return').onclick=()=>returnFromIntro();$('global-exit').onclick=close;$('global-plant').onchange=e=>changePlant(e.target.value);$('global-production').onclick=()=>setMode('production');$('global-botanical').onclick=()=>setMode('botanical');$('global-metric').onchange=e=>{restoreAudio();metric=e.target.value;selected=null;tourIndex=-1;render();api.onChange?.();reportMap();};$('global-map-toggle').onclick=toggleMap;$('global-globe-toggle').onclick=()=>setFullMap(false,{manual:true});
   $('global-list-toggle').onclick=()=>setListOpen(host.querySelector('.global-list-content').hidden);$('global-search').oninput=e=>{query=e.target.value;renderRows();};$('global-continent').onchange=e=>{continent=e.target.value;renderRows();};
-  $('global-tour-start').onclick=()=>tourStep(0);$('global-tour-prev').onclick=()=>tourStep(tourIndex-1);$('global-tour-next').onclick=()=>tourStep(tourIndex+1);$('global-follow').onclick=()=>{following=!following;updateFollow();if(following){if(activeAudioChapter){lastCue=-1;syncAudio();}else tourStep(Math.max(0,tourIndex));}};$('global-audio-intro').onclick=()=>playAudio(audioChapters.get(null));$('global-old-narration').onclick=()=>{const id=cropId;close({silent:true});api.onNarratePlant?.(id);};$('global-audio-play').onclick=()=>playAudio();$('global-audio-rate').onchange=e=>{audio.playbackRate=Number(e.target.value);};$('global-audio-seek').oninput=e=>{globalContinuationIntent=false;const r=audioRecords.get(activeAudioChapter?.id),duration=Number.isFinite(audio.duration)?audio.duration:r?.duration||0;if(duration){audio.currentTime=Number(e.target.value)/1000*duration;lastCue=-1;syncAudio();}};
+  $('global-tour-start').onclick=()=>tourStep(0);$('global-tour-prev').onclick=()=>tourStep(tourIndex-1);$('global-tour-next').onclick=()=>tourStep(tourIndex+1);$('global-follow').onclick=()=>{following=!following;updateFollow();if(following){if(activeAudioChapter){lastCue=-1;syncAudio();}else tourStep(Math.max(0,tourIndex));}};$('global-audio-intro').onclick=()=>playAudio(audioChapters.get(null));$('global-old-narration').onclick=()=>{const id=cropId;close({silent:true});api.onNarratePlant?.(id);};$('global-audio-play').onclick=()=>playAudio();$('global-audio-rate').onchange=e=>{audio.playbackRate=Number(e.target.value);};$('global-audio-seek').oninput=e=>{if(audio.paused||audio.ended)globalContinuationIntent=false;const r=audioRecords.get(activeAudioChapter?.id),duration=Number.isFinite(audio.duration)?audio.duration:r?.duration||0;if(duration){audio.currentTime=Number(e.target.value)/1000*duration;lastCue=-1;syncAudio();}};
   for(const event of ['timeupdate','play','pause','ended','seeked'])audio.addEventListener(event,syncAudio);
   audio.addEventListener('ended',()=>{
     if(!audio.ended||!enabled)return;const continueLecture=globalContinuationIntent&&isAutoContinueEnabled()&&enabled;globalContinuationIntent=false;
@@ -492,7 +519,12 @@ export function createGlobalEvidence(api){
       else{reviewRegionId=null;const descriptors=courseAnchors?.setScene({scope:'agriculture',classId:'review-reference',representativeIds:[id],representativeNotes:{[id]:'回顾参考植物；位置不是题目答案，也不表示本地一定适生。'}},{activeCropId:id,fullMap:false});const anchor=descriptors?.[0];if(anchor)moveTo(anchor.lon,anchor.lat);}
     }else{if(reviewRegionId){setRegionalCase(null);reviewRegionId=null;}if(!courseFocus())courseAnchors?.clear();}renderDataPresentation();api.onLayout?.();requestDraw();
   }
-  function reviewInsets(){const panel=document.querySelector('.guided-review-panel')?.getBoundingClientRect(),header=host.querySelector('.global-header').getBoundingClientRect();return {focusScale:1,top:header.bottom+12,left:18,right:innerWidth>760&&panel?innerWidth-panel.left+18:18,bottom:innerWidth<=760&&panel?innerHeight-panel.top+12:24};}
+  function reviewInsets(){
+    const header=host.querySelector('.global-header').getBoundingClientRect(),top=Math.ceil(header.bottom+12)+'px';
+    if(document.body.style.getPropertyValue('--review-reference-top')!==top)document.body.style.setProperty('--review-reference-top',top);
+    const panel=document.querySelector('.guided-review-panel')?.getBoundingClientRect();
+    return {focusScale:1,top:header.bottom+12,left:18,right:innerWidth>760&&panel?innerWidth-panel.left+18:18,bottom:innerWidth<=760&&panel?innerHeight-panel.top+12:24};
+  }
   function getVisualFocus(){
     if(!enabled)return null;
     if(regionalFocus){const point=regionalCues?.getState().focus,state=regionalClassroom?.getState();return point?{...point,id:'region:'+state.regionId+':'+state.step,playing:state.playing,following:state.following,fullMap}:null;}

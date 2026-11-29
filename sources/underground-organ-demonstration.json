@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-11-29",
+  "purposeZh": "为毛竹、莲和郁金香的既有课程补充可随语音高亮的地下器官示意；本文件记录器官类别的资料依据，不构成课程地区的现场形态测量。",
+  "implementation": {
+    "modelFile": "src/plant-miniatures.js",
+    "verificationFile": "scripts/check-plant-observations.mjs",
+    "recordingChanged": false,
+    "geographicCoordinatesChanged": false,
+    "modelIsMeasurement": false,
+    "existingCatalogueSourcesRetained": true
+  },
+  "demonstrationBoundariesZh": [
+    "地下部位放大、前侧剖开展示，不按真实深度、大小或数量比例。",
+    "细线仅表示地面或底泥的概念参照，不是地区土层厚度、水位或土壤采样结果。",
+    "节点、叶柄、花梗、新笋与根的连接用于辨认器官关系，未复原某株植物的完整根型、排列或生长速度。",
+    "花、叶、莲蓬及地下储藏部位可能跨生长阶段并置，不表示某时某地同一植株必然同时具有这些状态。",
+    "根茎归入茎；鳞茎由短缩茎及鳞叶等组成，不整体标为根。真正的细根单独标记与高亮。"
+  ],
+  "plants": [
+    {
+      "plantId": "bamboo",
+      "scientificName": "Phyllostachys edulis",
+      "existingCatalogueSourceUrls": [
+        "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:415998-1",
+        "https://plantfinder.mobot.org/PlantFinderDetails.aspx?isprofile=0&taxonid=285363"
+      ],
+      "verifiedClaimZh": "竹鞭属于地下根茎；散生竹的根茎横向伸展，节上可以形成新笋与根。",
+      "supportedBy": ["rhs-bamboo-control", "rhs-bamboo-growing"],
+      "modelOrganKey": "rhizome",
+      "recordingId": "bio-course-bamboo-v1",
+      "checkedRecordingSeconds": 17.5
+    },
+    {
+      "plantId": "lotus",
+      "scientificName": "Nelumbo nucifera",
+      "existingCatalogueSourceUrls": [
+        "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:605422-1/general-information",
+        "https://www.kew.org/plants/sacred-lotus"
+      ],
+      "verifiedClaimZh": "莲是根茎型水生多年生植物；水平地下茎与不定根分开辨认，藕的膨大部分按根茎而非储藏根呈现。",
+      "supportedBy": ["rhs-sacred-lotus", "kew-nelumbonaceae"],
+      "modelOrganKey": "rhizome",
+      "recordingId": "bio-course-lotus-v1",
+      "checkedRecordingSeconds": 17.5
+    },
+    {
+      "plantId": "tulip",
+      "scientificName": "Tulipa gesneriana",
+      "existingCatalogueSourceUrls": [
+        "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:542923-1",
+        "https://www.rhs.org.uk/plants/18512/tulipa-gesneriana/details",
+        "https://dehortus.gardenexplorer.org/taxon.aspx?t=8003"
+      ],
+      "verifiedClaimZh": "郁金香为鳞茎植物。鳞茎的短缩茎形成基盘，肉质鳞叶包围内部生长点或花芽，真正的根生于基盘下方。",
+      "supportedBy": ["rhs-tulip", "rhs-bulb-propagation", "uf-bulb-structure"],
+      "modelOrganKey": "bulb",
+      "recordingId": "bio-course-tulip-v1",
+      "checkedRecordingSeconds": 21.5
+    }
+  ],
+  "sources": [
+    {
+      "id": "rhs-bamboo-control",
+      "title": "RHS · Bamboo control",
+      "url": "https://www.rhs.org.uk/plants/types/grasses/bamboo-control",
+      "supportsZh": "散生竹以地下根茎扩展；根茎的节点可以生根及新梢。"
+    },
+    {
+      "id": "rhs-bamboo-growing",
+      "title": "RHS · How to grow bamboo",
+      "url": "https://www.rhs.org.uk/plants/types/grasses/bamboo/growing-guide",
+      "supportsZh": "Phyllostachys列为具有长根茎的散生竹类群；根茎为地下茎。"
+    },
+    {
+      "id": "rhs-sacred-lotus",
+      "title": "RHS · Nelumbo nucifera",
+      "url": "https://www.rhs.org.uk/plants/11438/nelumbo-nucifera/details",
+      "supportsZh": "莲为根茎型水生多年生植物，根茎水平种于基质表层下。"
+    },
+    {
+      "id": "kew-nelumbonaceae",
+      "title": "Kew Plants of the World Online · Nelumbonaceae general information",
+      "url": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A77126580-1/general-information",
+      "supportsZh": "莲科水生多年生草本具有水平根茎及不定根；此处用于器官关系，不用作某株莲的排列或数量依据。"
+    },
+    {
+      "id": "rhs-tulip",
+      "title": "RHS · Tulipa gesneriana",
+      "url": "https://www.rhs.org.uk/plants/18512/tulipa-gesneriana/details",
+      "supportsZh": "项目中已有的郁金香植物身份与鳞茎生长型依据。"
+    },
+    {
+      "id": "rhs-bulb-propagation",
+      "title": "RHS · Bulbs: propagation",
+      "url": "https://www.rhs.org.uk/plants/types/bulbs/propagation",
+      "supportsZh": "以鳞片及基盘区分鳞茎结构；郁金香属于适用的鳞茎植物。"
+    },
+    {
+      "id": "uf-bulb-structure",
+      "title": "University of Florida IFAS · Plant Propagation Glossary · Bulbs",
+      "url": "https://propg.ifas.ufl.edu/07-geophytes/01-bulbs/02-geophytes-bulbs.html",
+      "supportsZh": "鳞茎包括短而肉质的茎轴（基盘）、内部生长点或花原基及肉质鳞叶；配套郁金香结构图标示基盘和不定根。"
+    }
+  ]
+}

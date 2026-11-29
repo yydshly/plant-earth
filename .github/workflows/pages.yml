@@ -34,8 +34,10 @@ jobs:
           node --max-old-space-size=128 scripts/check-solar-course.mjs
           node --max-old-space-size=128 scripts/check-environment-course.mjs
           node --max-old-space-size=128 scripts/check-plant-observations.mjs
+          node --max-old-space-size=128 scripts/check-class-camera.mjs
           node --max-old-space-size=128 scripts/check-regional-observations.mjs
           node --max-old-space-size=128 scripts/check-regional-worked-example.mjs
+          node --max-old-space-size=128 scripts/check-regional-scale-demo.mjs
           node --max-old-space-size=128 scripts/check-map-observations.mjs
       - run: node --max-old-space-size=192 scripts/check-transport.mjs
       - run: node --max-old-space-size=128 scripts/check-wave3.mjs
